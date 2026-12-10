@@ -60,15 +60,15 @@ The dock uses 24 selected technologies. C, C++, Node.js and Express appear expli
 | --- | --- |
 | [Roadscan manifest](https://github.com/md-suleiman/Roadscan/blob/main/package.json) and [map component](https://github.com/md-suleiman/Roadscan/blob/main/src/components/Map.jsx) | React, Vite, Firebase and Leaflet. |
 | [Nestly requirements](https://github.com/md-suleiman/nestly/blob/main/requirements.txt) and [Stockly database](https://github.com/md-suleiman/Stockly/blob/main/database.py) | Python, Flask, PostgreSQL and SQLite. |
-| [React portfolio app](https://github.com/md-suleiman/react-portfolio/blob/main/src/App.jsx) and [manifest](https://github.com/md-suleiman/react-portfolio/blob/main/package.json) | JavaScript, React Router and the frontend toolchain. Portfolio markup and styles also confirm HTML and CSS. |
+| [React portfolio app](https://github.com/md-suleiman/react-portfolio/blob/main/src/App.jsx) and [manifest](https://github.com/md-suleiman/react-portfolio/blob/main/package.json) | JavaScript and the frontend toolchain. Portfolio markup and styles also confirm HTML and CSS. |
 | [GeoSentinel-V2 API](https://github.com/md-suleiman/GeoSentinel-V2/blob/main/backend/main.py) and [LiquiSense requirements](https://github.com/md-suleiman/LiquiSense/blob/main/backend/requirements.txt) | FastAPI. |
-| [Stocklyy build](https://github.com/md-suleiman/Stocklyy/blob/main/pom.xml) and [Dockerfile](https://github.com/md-suleiman/Stocklyy/blob/main/Dockerfile) | Java, Spring Boot, Maven and Docker. |
+| [Stocklyy build](https://github.com/md-suleiman/Stocklyy/blob/main/pom.xml) | Java and SQL-backed storage. |
 
 ## Artwork and dependencies
 
-The hero, horizon, social button artwork, game sprites, cards and signature are custom SVGs. Logos identify their respective technologies and services. The dock embeds local vector paths. Monochrome marks use a light foreground on dark tiles. Upstream originals are kept in `assets/technologies/originals/`.
+The hero, horizon, social button artwork, game sprites, cards and signature are custom SVGs. The SQL tile uses a custom database cylinder. Logos identify their respective technologies and services. The dock embeds local vector paths. Monochrome marks use a light foreground on dark tiles. Upstream originals are kept in `assets/technologies/originals/`.
 
-- **Devicon** supplies 22 technology marks at revision `54cfe13ac10eaa1ef817a343ab0a9437eb3c2e08`. [Upstream source](https://github.com/devicons/devicon/tree/54cfe13ac10eaa1ef817a343ab0a9437eb3c2e08) · [MIT license](licenses/Devicon.txt)
+- **Devicon** supplies 20 technology marks at revision `54cfe13ac10eaa1ef817a343ab0a9437eb3c2e08`. [Upstream source](https://github.com/devicons/devicon/tree/54cfe13ac10eaa1ef817a343ab0a9437eb3c2e08) · [MIT license](licenses/Devicon.txt)
 - **Leaflet** supplies its coloured leaf favicon at revision `d2ca577a1fa011f80f552416a9a1cd4ae514f3a7`. [Original vector](https://github.com/Leaflet/Leaflet/blob/d2ca577a1fa011f80f552416a9a1cd4ae514f3a7/docs/docs/images/favicon.svg) · [License](licenses/Leaflet.txt)
-- **Simple Icons** supplies the Spring Boot glyph at revision `3fd92a7d0656c3d780bccdf7b5a3e9b9991dd6e5`. [Original vector](https://github.com/simple-icons/simple-icons/blob/3fd92a7d0656c3d780bccdf7b5a3e9b9991dd6e5/icons/springboot.svg) · [CC0 notice](licenses/Simple-Icons.txt)
+- **Simple Icons** supplies the Render and Netlify glyphs at revision `3fd92a7d0656c3d780bccdf7b5a3e9b9991dd6e5`. [Render vector](https://github.com/simple-icons/simple-icons/blob/3fd92a7d0656c3d780bccdf7b5a3e9b9991dd6e5/icons/render.svg) · [Netlify vector](https://github.com/simple-icons/simple-icons/blob/3fd92a7d0656c3d780bccdf7b5a3e9b9991dd6e5/icons/netlify.svg) · [CC0 notice](licenses/Simple-Icons.txt)
 - **actions/checkout** is the only external workflow action. The workflow pins the verified commit for v6.0.3. Review the release, commit and action definition when upgrading. [Pinned action](https://github.com/actions/checkout/blob/df4cb1c069e1874edd31b4311f1884172cec0e10/action.yml) · [Release](https://github.com/actions/checkout/releases/tag/v6.0.3)

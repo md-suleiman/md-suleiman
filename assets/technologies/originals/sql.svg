@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>SQL database</title>
+  <path d="M4 7h24v18c0 3-5.4 5-12 5S4 28 4 25Z" fill="#315f85"/>
+  <g stroke="#9bcfff" stroke-width="1.6" stroke-linejoin="round">
+    <ellipse cx="16" cy="7" rx="12" ry="4.5" fill="#508bb9"/>
+    <path d="M4 7v18c0 3 5.4 5 12 5s12-2 12-5V7M4 14c0 3 5.4 5 12 5s12-2 12-5M4 20c0 3 5.4 5 12 5s12-2 12-5" fill="none"/>
+  </g>
+</svg>

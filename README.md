@@ -18,7 +18,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="assets/technologies/dock-compact.svg">
-    <img src="assets/technologies/dock.svg" width="704" alt="C, C++, Java, Python, JavaScript, HTML5, CSS3, React, Vite, React Router, Node.js, Express, Flask, FastAPI, Spring Boot, Leaflet, Firebase, SQLite, PostgreSQL, Git, GitHub, Docker, Maven, and Vercel.">
+    <img src="assets/technologies/dock.svg" width="704" alt="C, C++, Java, Python, JavaScript, HTML5, CSS3, React, Vite, Leaflet, Node.js, Express, Flask, FastAPI, SQL, SQLite, PostgreSQL, Firebase, Git, GitHub, npm, Vercel, Render, and Netlify.">
   </picture>
 </p>
 

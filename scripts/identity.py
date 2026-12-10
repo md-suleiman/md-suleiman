@@ -15,21 +15,21 @@ STACK = [
     ("css3", "CSS3"),
     ("react", "React"),
     ("vitejs", "Vite"),
-    ("reactrouter", "React Router"),
+    ("leaflet", "Leaflet"),
     ("nodejs", "Node.js"),
     ("express", "Express"),
     ("flask", "Flask"),
     ("fastapi", "FastAPI"),
-    ("springboot", "Spring Boot"),
-    ("leaflet", "Leaflet"),
-    ("firebase", "Firebase"),
+    ("sql", "SQL"),
     ("sqlite", "SQLite"),
     ("postgresql", "PostgreSQL"),
+    ("firebase", "Firebase"),
     ("git", "Git"),
     ("github", "GitHub"),
-    ("docker", "Docker"),
-    ("maven", "Maven"),
+    ("npm", "npm"),
     ("vercel", "Vercel"),
+    ("render", "Render"),
+    ("netlify", "Netlify"),
 ]
 
 
@@ -48,17 +48,12 @@ def logo(key):
     root.attrib.update(x="0", y="0", width="34", height="34")
     ET.register_namespace("", "http://www.w3.org/2000/svg")
     ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
-    if key == "springboot":
-        root.set("fill", "#6db33f")
-    if key in {"github", "flask", "express", "vercel"}:
+    if key == "netlify":
+        root.set("fill", "#32e6e2")
+    if key in {"github", "flask", "express", "vercel", "render"}:
         root.set("fill", "#e8eef5")
         for node in root.iter():
             if node.get("fill") in {"#010101", "#181616", "#000", "#000000"}:
-                node.set("fill", "#e8eef5")
-    if key == "reactrouter":
-        root.set("fill", "#e8eef5")
-        for node in root.iter():
-            if node.get("fill", "").lower() in {"#121212", "#000", "#000000"}:
                 node.set("fill", "#e8eef5")
     return ET.tostring(root, encoding="unicode")
 
