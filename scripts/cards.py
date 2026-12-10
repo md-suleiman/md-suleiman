@@ -24,9 +24,12 @@ def period(data):
     return f"{start:%d %b %Y} – {end:%d %b %Y}"
 
 
-def streaks(days):
+def streaks(days, *, last_day_is_open=False):
     current = longest = 0
-    for count in days:
+    # A reported zero today has no effect until the date closes. The calendar
+    # and its total retain that exact zero. All completed zero dates break a run.
+    streak_days = days[:-1] if last_day_is_open and days and days[-1] == 0 else days
+    for count in streak_days:
         current = current + 1 if count else 0
         longest = max(longest, current)
     return sum(days), current, longest
@@ -114,7 +117,9 @@ def stats_pair(data, compact=False):
 
 def streak_card(data, compact=False):
     w, h = (420, 166) if compact else (852, 160)
-    total, current, longest = streaks(data["daily_counts"])
+    total, current, longest = streaks(
+        data["daily_counts"], last_day_is_open=data.get("as_of_date") == data["through"]
+    )
     body = [box(w, h), txt(w / 2, 25, period(data), 13, font=MONO, color=MUTED, anchor="middle")]
     for i, (value, label) in enumerate(
         [(total, "Total contributions"), (current, "Current streak"), (longest, "Longest streak")]

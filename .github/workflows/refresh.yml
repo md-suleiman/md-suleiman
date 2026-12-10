@@ -2,7 +2,7 @@ name: Refresh MIDNIGHT
 
 on:
   schedule:
-    - cron: '27 3 * * *'
+    - cron: '27 */6 * * *'
   workflow_dispatch:
 
 permissions: {}

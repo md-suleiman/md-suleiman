@@ -4,7 +4,7 @@ import json
 import os
 import tempfile
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from email.message import Message
 from pathlib import Path
 from unittest.mock import patch
@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 
 from arcade import chase
 from cards import streaks
-from github_data import PublicCalendar, calendar, request, search_count
+from github_data import PublicCalendar, calendar, collect, request, search_count
 from refresh import ROOT, SNAPSHOT, install, render
 
 
@@ -26,6 +26,67 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual(streaks([2, 1, 7, 0]), (10, 0, 3))
         self.assertEqual(streaks([0] * 365), (0, 0, 0))
         self.assertEqual(streaks([1] * 365), (365, 365, 365))
+
+    def test_open_date_only_gets_one_day_of_grace(self):
+        cases = [
+            ([2, 3, 0], (5, 2, 2)),  # Nothing reported today.
+            ([2, 3, 4], (9, 3, 3)),  # Today extends yesterday's run once.
+            ([2, 3, 0, 0], (5, 0, 2)),  # Yesterday was missed.
+            ([2, 3, 0, 4], (9, 1, 2)),  # A new run starts today.
+            ([0, 0], (0, 0, 0)),
+        ]
+        for days, expected in cases:
+            with self.subTest(days=days):
+                self.assertEqual(streaks(days, last_day_is_open=True), expected)
+
+    def snapshot_at(self, instant, counts):
+        days = [{"date": str(d), "contributionCount": n} for d, n in counts.items()]
+        response = {
+            "data": {
+                "user": {
+                    "contributionsCollection": {
+                        "contributionCalendar": {"weeks": [{"contributionDays": days}]}
+                    }
+                }
+            }
+        }
+        with (
+            patch.dict(os.environ, {"GITHUB_TOKEN": "offline-test"}),
+            patch("github_data.request", return_value=json.dumps(response).encode()) as get,
+            patch("github_data.api", return_value=[]),
+            patch("github_data.search_count", return_value=0),
+        ):
+            snapshot = collect(datetime.fromisoformat(instant))
+        return snapshot, get.call_args_list[0].kwargs["query"]["variables"]["to"]
+
+    def test_utc_rollover_closes_yesterdays_grace(self):
+        jan1 = date(2027, 1, 1)
+        counts = {jan1 - timedelta(days=i): 0 for i in range(366)}
+        counts[date(2026, 12, 30)] = 3
+        for instant, through, cutoff, current in [
+            ("2027-01-01T05:29:59+05:30", "2026-12-31", "2026-12-31T23:59:59Z", 1),
+            ("2026-12-31T16:00:00-08:00", "2027-01-01", "2027-01-01T00:00:00Z", 0),
+        ]:
+            snapshot, query_end = self.snapshot_at(instant, counts)
+            self.assertEqual((snapshot["through"], query_end), (through, cutoff))
+            files = render(snapshot)
+            self.assertIn(f"Current streak {current} days", files["assets/stats/streak.svg"])
+            self.assertIn(f"{through}: 0 contributions", files["assets/pacman/calendar-dark.svg"])
+
+    def test_unreported_today_and_missing_interior_day(self):
+        today = date(2028, 3, 1)
+        counts = {today - timedelta(days=i): 0 for i in range(1, 366)}
+        counts[date(2028, 2, 29)] = 2
+        snapshot, _ = self.snapshot_at("2028-03-01T00:02:00+00:00", counts)
+        self.assertEqual(snapshot["through"], "2028-02-29")
+        self.assertEqual(snapshot["as_of_date"], "2028-03-01")
+        self.assertEqual(snapshot["daily_counts"], [0] * 364 + [2])
+        files = render(snapshot)
+        self.assertIn("Current streak 1 days", files["assets/stats/streak.svg"])
+        self.assertNotIn("2028-03-01:", files["assets/pacman/calendar-dark.svg"])
+        del counts[date(2028, 2, 28)]
+        with self.assertRaises(KeyError):
+            self.snapshot_at("2028-03-01T00:02:00+00:00", counts)
 
     def test_chase_is_closed_and_visits_each_active_cell(self):
         for points in ([], [(2, 3)], [(0, 5), (21, 0), (21, 1), (52, 6)]):

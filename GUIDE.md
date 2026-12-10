@@ -11,22 +11,22 @@ Open [the visual preview](preview/index.html) in a browser. It loads the checked
 
 ## Refresh schedule and data definitions
 
-The workflow runs daily at **03:27 UTC** (08:57 India time) and on manual dispatch. It writes a single bot-authored commit only when the checked-in snapshot or data graphics differ. Pushes do not trigger the workflow. A rolling date range can change even on a day with zero contributions.
+The workflow runs every six hours at **00:27, 06:27, 12:27 and 18:27 UTC** and on manual dispatch. It writes a single bot-authored commit only when the checked-in snapshot or data graphics differ. Pushes do not trigger the workflow. A rolling date range can change even on a day with zero contributions.
 
 | Display | Source and scope |
 | --- | --- |
 | Stars earned | Sum of current stargazer counts across all public repositories owned by the account. |
 | Public repositories | All public repositories owned by the account, including forks. Paginated in batches of 100. |
-| Total commits | GitHub commit-search total for the account as author in public repositories, filtered by author date. The window is the last 365 **completed UTC dates**, inclusive. GitHub searches indexed default branches. |
+| Total commits | GitHub commit-search total for the account as author in public repositories, filtered by author date. The window is the same 365 UTC dates as the contribution calendar, including today when GitHub reports it. GitHub searches indexed default branches. |
 | Pull requests and issues | All-time public GitHub search counts for authored PRs and authored issues, counted separately. |
 | Most-used languages | Sum of GitHub Linguist bytes per language across owned, public, non-fork repositories. The profile repository is excluded so its generated artwork does not influence the chart. Percentages use the byte totals before rounding. With more than six languages, the five largest appear individually and the rest are combined as “Other”. |
 | Total contributions | Sum of GitHub’s daily contribution counts over the same 365 dates. The calendar can include activity types beyond commits and anonymized activity that GitHub makes visible. |
-| Current streak | Number of consecutive nonzero dates ending on the last completed date of the window. Zero if that date has no contributions. The in-progress UTC day is excluded. |
+| Current streak | Consecutive active dates through today UTC. If today has a reported zero, yesterday’s run is retained until UTC midnight. A completed day with zero contributions breaks the run. |
 | Longest streak | Largest uninterrupted sequence of nonzero dates **within the displayed window**. A run crossing the start boundary is counted from the first displayed date. |
 
 The date range on the streak and arcade cards applies to commits and contributions. Repository inventory, stars, languages and all-time search totals reflect the time of collection. Counts can differ from third-party widgets with other scopes. The [public snapshot](data/profile.json) includes the language bytes and daily counts, ordered from `from` through `through`.
 
-The scheduled collector uses GitHub’s REST API and GraphQL contribution calendar. Local collection without a token uses GitHub’s public calendar pages and reads exact counts from date-linked tooltips. Missing dates, unexpected tooltip text, incomplete search results and API errors abort the refresh. Transient failures receive bounded retries. A longer rate-limit reset leaves the last successful snapshot in place. [REST search](https://docs.github.com/en/rest/search/search) · [GraphQL contribution calendar](https://docs.github.com/en/graphql/reference/users#contributioncalendar)
+The scheduled collector uses GitHub’s REST API and GraphQL contribution calendar. Local collection without a token uses GitHub’s public calendar pages and reads exact counts from date-linked tooltips. If GitHub omits today, both graphics use the 365 reported dates ending yesterday. The snapshot records the refresh date in `as_of_date` so offline rendering preserves the same interpretation. Missing completed dates, unexpected tooltip text, incomplete search results and API errors abort the refresh. Transient failures receive bounded retries. A longer rate-limit reset leaves the last successful snapshot in place. [REST search](https://docs.github.com/en/rest/search/search) · [GraphQL contribution calendar](https://docs.github.com/en/graphql/reference/users#contributioncalendar)
 
 ## Arcade
 

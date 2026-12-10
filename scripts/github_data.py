@@ -88,8 +88,9 @@ class PublicCalendar(HTMLParser):
         return result
 
 
-def calendar(start, end):
+def calendar(start, end, *, as_of=None):
     counts = {}
+    includes_today = as_of is not None and as_of.date() == end
     if os.environ.get("GITHUB_TOKEN"):
         query = """query($user:String!, $from:DateTime!, $to:DateTime!) {
           user(login:$user) { contributionsCollection(from:$from, to:$to) {
@@ -97,6 +98,8 @@ def calendar(start, end):
           } }
         }"""
         variables = {"user": USER, "from": f"{start}T00:00:00Z", "to": f"{end}T23:59:59Z"}
+        if includes_today:
+            variables["to"] = as_of.strftime("%Y-%m-%dT%H:%M:%SZ")
         result = json.loads(
             request(API + "/graphql", query={"query": query, "variables": variables})
         )
@@ -112,7 +115,9 @@ def calendar(start, end):
             url = f"https://github.com/users/{USER}/contributions?from={year}-01-01&to={year}-12-31"
             parser.feed(request(url).decode())
             counts.update(parser.counts())
-    # Exact coverage is required. Missing days must never become invented zeroes.
+    # GitHub may not have returned the open date yet. Interior gaps remain errors.
+    if includes_today and end not in counts:
+        end -= DAY
     return [counts[start + DAY * offset] for offset in range((end - start).days + 1)]
 
 
@@ -124,9 +129,16 @@ def search_count(kind, qualifiers):
     return result["total_count"]
 
 
-def collect():
-    end = datetime.now(timezone.utc).date() - DAY
+def collect(now=None):
+    as_of = datetime.now(timezone.utc) if now is None else now.astimezone(timezone.utc)
+    end = as_of.date()
     start = end - 364 * DAY
+    daily_counts = calendar(start, end, as_of=as_of)
+    if len(daily_counts) == 364:
+        # Keep a full 365 reported dates ending yesterday, including its actual count.
+        start -= DAY
+        end -= DAY
+        daily_counts = calendar(start, start) + daily_counts
     repositories = []
     page = 1
     while True:
@@ -147,11 +159,12 @@ def collect():
         "user": USER,
         "from": start.isoformat(),
         "through": end.isoformat(),
+        "as_of_date": as_of.date().isoformat(),
         "stars": sum(r["stargazers_count"] for r in repositories),
         "repositories": len(repositories),
         "commits": search_count("commits", f"author-date:{start}..{end}"),
         "pull_requests": search_count("issues", "is:pr"),
         "issues": search_count("issues", "is:issue"),
         "language_bytes": dict(sorted(language_bytes.items())),
-        "daily_counts": calendar(start, end),
+        "daily_counts": daily_counts,
     }

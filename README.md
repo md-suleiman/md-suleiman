@@ -34,7 +34,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="assets/stats/streak-compact.svg">
-    <img src="assets/stats/streak.svg" width="100%" alt="Contributions and consecutive-day streaks over the same 365 completed calendar days.">
+    <img src="assets/stats/streak.svg" width="100%" alt="Contributions and consecutive-day streaks over the latest 365 reported UTC dates.">
   </picture>
 </p>
 
