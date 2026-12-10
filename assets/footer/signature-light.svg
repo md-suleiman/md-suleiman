@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="117" viewBox="0 0 460 117" role="img" aria-labelledby="title">
+<title id="title">Always learning. Always building. Designed to stay curious. EOF_</title>
+<style>
+.still { display:none }
+@media (prefers-reduced-motion: reduce) {
+  .motion { display:none } .still { display:inline }
+}
+</style><defs><linearGradient id="rail"><stop stop-color="#5088bd" stop-opacity="0"/><stop offset=".5" stop-color="#5289bd"/><stop offset="1" stop-color="#5088bd" stop-opacity="0"/></linearGradient><linearGradient id="light"><stop stop-color="#67b5ff" stop-opacity="0"/><stop offset=".78" stop-color="#67b5ff"/><stop offset="1" stop-color="#67b5ff" stop-opacity="0"/></linearGradient><clipPath id="railclip"><rect x="28" y="75" width="404" height="2"/></clipPath></defs><text x="230" y="29" fill="#233953" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" text-anchor="middle" >Always learning. Always building.</text><text x="230" y="52" fill="#526780" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="middle" >Designed to stay curious.</text><rect x="28" y="75.5" width="404" height="1" fill="url(#rail)"/><g class="motion" clip-path="url(#railclip)"><rect x="-90" y="75" width="84" height="2" fill="url(#light)"><animate attributeName="x" from="-90" to="465" dur="7.5s" repeatCount="indefinite"/></rect></g><text x="228" y="106" fill="#526780" font-family="ui-monospace,SFMono-Regular,Consolas,Liberation Mono,monospace" font-size="13" font-weight="400" text-anchor="middle" letter-spacing="1.5">EOF</text><path class="motion" d="M244 108h8" stroke="#2068a9" stroke-width="2"><animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;.47;.5;.94;1" dur="1.3s" repeatCount="indefinite"/></path><path class="still" d="M244 108h8" stroke="#2068a9" stroke-width="2"/>
+</svg>

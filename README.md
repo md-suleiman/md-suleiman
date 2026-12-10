@@ -1,0 +1,67 @@
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/hero/terminal-compact.svg">
+    <source media="(min-width: 601px)" srcset="assets/hero/terminal.svg">
+    <img src="assets/hero/terminal-still.png" width="100%" alt="HELLO, WORLD. SULEIMAN. An orbital terminal types building what's next..., breaking things to make them better..., and turning ideas into reality...">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://mdsuleiman.vercel.app/"><img src="assets/socials/portfolio.svg" width="70" alt="Portfolio"></a>
+  <a href="https://linkedin.com/in/mdsuleiman"><img src="assets/socials/linkedin.svg" width="70" alt="LinkedIn"></a>
+  <a href="https://instagram.com/mdsuleiman_"><img src="assets/socials/instagram.svg" width="77" alt="Instagram"></a>
+  <a href="mailto:mdsuleiman.msm@gmail.com"><img src="assets/socials/email.svg" width="54" alt="Email Suleiman"></a>
+</p>
+
+<h3>01 / Tech stack</h3>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/technologies/dock-compact.svg">
+    <img src="assets/technologies/dock.svg" width="704" alt="C, C++, Java, Python, JavaScript, HTML5, CSS3, React, Vite, React Router, Node.js, Express, Flask, FastAPI, Spring Boot, Leaflet, Firebase, SQLite, PostgreSQL, Git, GitHub, Docker, Maven, and Vercel.">
+  </picture>
+</p>
+
+<h3>02 / GitHub stats</h3>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/stats/overview-compact.svg">
+    <img src="assets/stats/overview.svg" width="100%" alt="Public stars, commits over 365 days, authored pull requests and issues, repository count, and languages by source bytes. Exact data in data/profile.json.">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/stats/streak-compact.svg">
+    <img src="assets/stats/streak.svg" width="100%" alt="Contributions and consecutive-day streaks over the same 365 completed calendar days.">
+  </picture>
+</p>
+
+<h3>03 / Contribution arcade</h3>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/pacman/calendar-dark-compact.svg">
+    <source media="(max-width: 600px)" srcset="assets/pacman/calendar-light-compact.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/pacman/calendar-dark.svg">
+    <img src="assets/pacman/calendar-light.svg" width="100%" alt="Pac-Man eats pellets on active dates in Suleiman's contribution calendar, followed by two ghosts. Blue intensity shows daily activity.">
+  </picture>
+</p>
+
+<details>
+  <summary>◈ hidden.exe</summary>
+  <p align="center">
+    <img src="assets/easter-egg/invader.svg" width="55" alt="A small blue pixel-art space invader"><br>
+    <strong><samp>ACCESS GRANTED.</samp></strong><br>
+    <samp>Achievement unlocked: curiosity.</samp>
+  </p>
+</details>
+
+<p align="center">
+  <br>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/footer/signature-dark.svg">
+    <img src="assets/footer/signature-light.svg" width="460" alt="Always learning. Always building. Designed to stay curious. EOF_">
+  </picture>
+</p>

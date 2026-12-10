@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><base href="../"><title>MIDNIGHT · Suleiman</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1117);--fg:light-dark(#1f2328,#e6edf3);
+--line:light-dark(#d1d9e0,#30363d);--dim:light-dark(#59636e,#9198a1);--muted:light-dark(#f6f8fa,#101620)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{max-width:944px;margin:32px auto 64px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+header{height:44px;background:var(--muted);border-bottom:1px solid var(--line);display:flex;align-items:center;
+justify-content:space-between;gap:12px;padding:0 18px;font:12px ui-monospace,Consolas,monospace;color:var(--dim)}
+header strong{font-weight:600;color:var(--fg)}select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:3px}
+article{padding:28px 34px 24px;overflow-wrap:break-word}article h3{font-size:1.25em;line-height:1.25;margin:24px 0 16px;font-weight:600}
+article p,article details{margin:0 0 16px}article p:last-child{margin-bottom:0}
+article img{max-width:100%;height:auto;vertical-align:middle}article a{color:#4493f8;text-decoration:none}
+article summary{cursor:pointer}article details[open] summary{margin-bottom:16px}article details p{line-height:1.8}
+a:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid #67b5ff;outline-offset:3px}
+@media(max-width:610px){main{margin:0;border:0;border-radius:0}article{padding:18px 16px}header{padding:0 16px}}
+</style></head><body>
+<main><header><span><strong>md-suleiman</strong> / README.md</span>
+<label>Theme <select aria-label="Preview theme"><option value="auto">System</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
+</header><article aria-label="GitHub profile README">
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/hero/terminal-compact.svg">
+    <source media="(min-width: 601px)" srcset="assets/hero/terminal.svg">
+    <img src="assets/hero/terminal-still.png" width="100%" alt="HELLO, WORLD. SULEIMAN. An orbital terminal types building what's next..., breaking things to make them better..., and turning ideas into reality...">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://mdsuleiman.vercel.app/"><img src="assets/socials/portfolio.svg" width="70" alt="Portfolio"></a>
+  <a href="https://linkedin.com/in/mdsuleiman"><img src="assets/socials/linkedin.svg" width="70" alt="LinkedIn"></a>
+  <a href="https://instagram.com/mdsuleiman_"><img src="assets/socials/instagram.svg" width="77" alt="Instagram"></a>
+  <a href="mailto:mdsuleiman.msm@gmail.com"><img src="assets/socials/email.svg" width="54" alt="Email Suleiman"></a>
+</p>
+
+<h3>01 / Tech stack</h3>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/technologies/dock-compact.svg">
+    <img src="assets/technologies/dock.svg" width="704" alt="C, C++, Java, Python, JavaScript, HTML5, CSS3, React, Vite, React Router, Node.js, Express, Flask, FastAPI, Spring Boot, Leaflet, Firebase, SQLite, PostgreSQL, Git, GitHub, Docker, Maven, and Vercel.">
+  </picture>
+</p>
+
+<h3>02 / GitHub stats</h3>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/stats/overview-compact.svg">
+    <img src="assets/stats/overview.svg" width="100%" alt="Public stars, commits over 365 days, authored pull requests and issues, repository count, and languages by source bytes. Exact data in data/profile.json.">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/stats/streak-compact.svg">
+    <img src="assets/stats/streak.svg" width="100%" alt="Contributions and consecutive-day streaks over the same 365 completed calendar days.">
+  </picture>
+</p>
+
+<h3>03 / Contribution arcade</h3>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/pacman/calendar-dark-compact.svg">
+    <source media="(max-width: 600px)" srcset="assets/pacman/calendar-light-compact.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/pacman/calendar-dark.svg">
+    <img src="assets/pacman/calendar-light.svg" width="100%" alt="Pac-Man eats pellets on active dates in Suleiman's contribution calendar, followed by two ghosts. Blue intensity shows daily activity.">
+  </picture>
+</p>
+
+<details>
+  <summary>◈ hidden.exe</summary>
+  <p align="center">
+    <img src="assets/easter-egg/invader.svg" width="55" alt="A small blue pixel-art space invader"><br>
+    <strong><samp>ACCESS GRANTED.</samp></strong><br>
+    <samp>Achievement unlocked: curiosity.</samp>
+  </p>
+</details>
+
+<p align="center">
+  <br>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/footer/signature-dark.svg">
+    <img src="assets/footer/signature-light.svg" width="460" alt="Always learning. Always building. Designed to stay curious. EOF_">
+  </picture>
+</p>
+</article></main>
+<script>
+const picker = document.querySelector('select');
+const themed = Array.from(document.querySelectorAll('source[media*="prefers-color-scheme"]'), source => [source,source.media]);
+picker.addEventListener('change', () => {
+  const theme = picker.value;
+  document.documentElement.style.colorScheme = theme === 'auto' ? 'light dark' : theme;
+  for (const [source, media] of themed) {
+    source.media = theme === 'auto' ? media : media.replace(/\(prefers-color-scheme: dark\)/g,theme === 'dark' ? '(min-width: 0px)' : '(max-width: 0px)');
+  }
+});
+</script></body></html>
