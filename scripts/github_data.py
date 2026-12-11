@@ -17,7 +17,11 @@ DAY = timedelta(days=1)
 
 
 def request(url, *, query=None):
-    headers = {"User-Agent": "md-suleiman-midnight", "Accept-Language": "en-US,en;q=0.9"}
+    headers = {
+        "User-Agent": "md-suleiman-midnight",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Cache-Control": "no-cache",
+    }
     if url.startswith(API + "/"):
         headers.update(
             {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
@@ -34,9 +38,14 @@ def request(url, *, query=None):
         except HTTPError as error:
             if error.code not in (403, 408, 429, 500, 502, 503, 504) or attempt == 2:
                 raise
-            delay = int(error.headers.get("Retry-After", 2 ** (attempt + 1)))
+            retry_after = error.headers.get("Retry-After")
+            delay = int(retry_after) if retry_after else 2 ** (attempt + 1)
             if error.headers.get("X-RateLimit-Remaining") == "0":
                 delay = max(delay, int(error.headers["X-RateLimit-Reset"]) - int(time.time()) + 1)
+            elif error.code in (403, 429) and not retry_after:
+                if error.code == 403 and b"rate limit" not in error.read().lower():
+                    raise
+                delay = 60 * 2**attempt
             if delay > 60:
                 raise RuntimeError(
                     "GitHub rate limit reached. Retry after the limit resets."
@@ -50,6 +59,13 @@ def request(url, *, query=None):
 
 def api(path):
     return json.loads(request(API + path))
+
+
+def graphql(query, variables):
+    result = json.loads(request(API + "/graphql", query={"query": query, "variables": variables}))
+    if result.get("errors"):
+        raise RuntimeError("GitHub GraphQL returned an incomplete response. Retry the refresh.")
+    return result["data"]
 
 
 class PublicCalendar(HTMLParser):
@@ -100,12 +116,8 @@ def calendar(start, end, *, as_of=None):
         variables = {"user": USER, "from": f"{start}T00:00:00Z", "to": f"{end}T23:59:59Z"}
         if includes_today:
             variables["to"] = as_of.strftime("%Y-%m-%dT%H:%M:%SZ")
-        result = json.loads(
-            request(API + "/graphql", query={"query": query, "variables": variables})
-        )
-        if result.get("errors"):
-            raise RuntimeError("GitHub GraphQL could not provide a complete contribution calendar")
-        weeks = result["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
+        result = graphql(query, variables)
+        weeks = result["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
         for week in weeks:
             for day in week["contributionDays"]:
                 counts[date.fromisoformat(day["date"])] = day["contributionCount"]
@@ -127,6 +139,35 @@ def search_count(kind, qualifiers):
     if result["incomplete_results"]:
         raise RuntimeError("GitHub returned incomplete search results. Retry the refresh.")
     return result["total_count"]
+
+
+def repository_languages(repositories):
+    sources = [r for r in repositories if not r["fork"] and r["name"].lower() != USER]
+    totals = Counter()
+    if not os.environ.get("GITHUB_TOKEN"):
+        for repo in sources:
+            totals.update(api(f"/repos/{repo['full_name']}/languages"))
+        return totals
+
+    query = """query($ids:[ID!]!) {
+      nodes(ids:$ids) { id ... on Repository { languages(first:100) {
+        edges { size node { name } } pageInfo { hasNextPage }
+      } } }
+    }"""
+    for offset in range(0, len(sources), 50):
+        batch = sources[offset : offset + 50]
+        ids = [r["node_id"] for r in batch]
+        nodes = graphql(query, {"ids": ids})["nodes"]
+        if [node and node["id"] for node in nodes] != ids:
+            raise RuntimeError("GitHub returned an incomplete repository language batch")
+        for repo, node in zip(batch, nodes):
+            languages = node["languages"]
+            if languages["pageInfo"]["hasNextPage"]:
+                # The REST endpoint returns the full breakdown in one response.
+                totals.update(api(f"/repos/{repo['full_name']}/languages"))
+            else:
+                totals.update({e["node"]["name"]: e["size"] for e in languages["edges"]})
+    return totals
 
 
 def collect(now=None):
@@ -151,10 +192,7 @@ def collect(now=None):
         page += 1
     if len({r["id"] for r in repositories}) != len(repositories):
         raise RuntimeError("Repository inventory changed during pagination")
-    language_bytes = Counter()
-    for repo in repositories:
-        if not repo["fork"] and repo["name"].lower() != USER:
-            language_bytes.update(api(f"/repos/{repo['full_name']}/languages"))
+    language_bytes = repository_languages(repositories)
     return {
         "user": USER,
         "from": start.isoformat(),

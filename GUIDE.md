@@ -11,7 +11,9 @@ Open [the visual preview](preview/index.html) in a browser. It loads the checked
 
 ## Refresh schedule and data definitions
 
-The workflow runs every six hours at **00:27, 06:27, 12:27 and 18:27 UTC** and on manual dispatch. It writes a single bot-authored commit only when the checked-in snapshot or data graphics differ. Pushes do not trigger the workflow. A rolling date range can change even on a day with zero contributions.
+The workflow is scheduled every **15 minutes**, at minutes **07, 22, 37 and 52** of each UTC hour. Manual dispatch is also available. One run collects and validates all metrics before publishing the snapshot, statistics cards and arcade together. Only a data or graphic change produces a commit, attributed to `github-actions[bot]`. Pushes do not trigger the workflow. A rolling date range can change even on a day with zero contributions.
+
+Each run requests cache revalidation and batches language queries for up to 50 repositories at once. The last successful snapshot stays visible through temporary failures. GitHub’s search index, contribution processing, image caches and Actions queue can introduce display delays. [GitHub schedule behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
 | Display | Source and scope |
 | --- | --- |

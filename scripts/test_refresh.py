@@ -12,7 +12,14 @@ from urllib.error import HTTPError
 
 from arcade import chase
 from cards import streaks
-from github_data import PublicCalendar, calendar, collect, request, search_count
+from github_data import (
+    PublicCalendar,
+    calendar,
+    collect,
+    repository_languages,
+    request,
+    search_count,
+)
 from refresh import ROOT, SNAPSHOT, install, render
 
 
@@ -139,6 +146,38 @@ class RefreshTests(unittest.TestCase):
             self.assertRaises(RuntimeError),
         ):
             search_count("issues", "is:pr")
+
+    def test_language_batch_exclusions_and_full_breakdown(self):
+        repos = [
+            {"name": name, "fork": fork, "node_id": name, "full_name": f"md-suleiman/{name}"}
+            for name, fork in [
+                ("one", False),
+                ("two", False),
+                ("fork", True),
+                ("md-suleiman", False),
+            ]
+        ]
+        nodes = [
+            {
+                "id": name,
+                "languages": {
+                    "edges": [{"size": 30, "node": {"name": "C"}}],
+                    "pageInfo": {"hasNextPage": name == "two"},
+                },
+            }
+            for name in ("one", "two")
+        ]
+        with (
+            patch.dict(os.environ, {"GITHUB_TOKEN": "offline-test"}),
+            patch("github_data.graphql", return_value={"nodes": nodes}) as batch,
+            patch("github_data.api", return_value={"C": 25, "Python": 50}) as rest,
+        ):
+            self.assertEqual(repository_languages(repos), {"C": 55, "Python": 50})
+            self.assertEqual(batch.call_args.args[1], {"ids": ["one", "two"]})
+            rest.assert_called_once_with("/repos/md-suleiman/two/languages")
+            nodes.pop()
+            with self.assertRaises(RuntimeError):
+                repository_languages(repos)
 
     def test_rate_limit_stops_long_wait(self):
         headers = Message()
