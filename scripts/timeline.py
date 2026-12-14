@@ -70,7 +70,7 @@ def dates(data):
 
 
 class Spiral:
-    def __init__(self, compact):
+    def __init__(self, compact, days):
         self.small = compact
         self.w, self.h = (390, 319) if compact else (960, 410)
         self.cx, self.cy = self.w * (0.486 if compact else 0.49), self.h * 0.525
@@ -88,8 +88,10 @@ class Spiral:
                 q = self.project(start + j / 1024)
                 arc.append(arc[-1] + math.dist(last, q))
                 last = q
-            for i in range(91):
-                u = i / 91
+            # Keep the curve and its endpoints fixed as GitHub adds dates.
+            slots = (days - 1) // 4 + int(k < (days - 1) % 4)
+            for i in range(slots):
+                u = i / slots
                 if k == 3:
                     # Leave optical room for the pulse and the most recent few dates.
                     boost = 0.089 if compact else 0.045
@@ -145,8 +147,8 @@ class Spiral:
 
 
 @lru_cache(maxsize=2)
-def layout(compact):
-    return Spiral(compact)
+def layout(compact, days=365):
+    return Spiral(compact, days)
 
 
 @lru_cache(maxsize=2)
@@ -283,7 +285,7 @@ def positions(s, groups):
                 s.xy[middle + 1][1] - s.xy[middle - 1][1],
                 s.xy[middle + 1][0] - s.xy[middle - 1][0],
             )
-            if 0 < middle < 364
+            if 0 < middle < len(s.xy) - 1
             else 0
         )
         nx, ny = math.sin(tangent), -math.cos(tangent)
@@ -291,7 +293,7 @@ def positions(s, groups):
         dy = (19 if s.small else 23) * ny
         # Keep the outer months clear of the date range and the endpoint label
         # even on the first and last days of each calendar month.
-        if slots[-1] == 364:
+        if slots[-1] == len(s.xy) - 1:
             if s.small:
                 dx, dy = 34 if y > 184 else 26, min(-2, 190 - y)
             else:
@@ -398,7 +400,7 @@ def framing(s, entries):
 def timeline(snapshot, light, compact):
     data = json.loads(snapshot)
     validate(data)
-    s = layout(compact)
+    s = layout(compact, len(data["daily_counts"]))
     entries = dates(data)
     r = 11 if compact else 14
     edge = "#bacce3" if light else "#273b54"

@@ -27,14 +27,14 @@
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.vercel.app/stats/overview-compact.svg">
-    <img src="https://midnight-md-suleiman.vercel.app/stats/overview.svg" width="100%" alt="Public stars, commits over 365 days, authored pull requests and issues, repository count, and languages by source bytes.">
+    <img src="https://midnight-md-suleiman.vercel.app/stats/overview.svg" width="100%" alt="Public stars, indexed public commits over the displayed date range, authored pull requests and issues, repository count, and languages by source bytes.">
   </picture>
 </p>
 
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.vercel.app/stats/streak-compact.svg">
-    <img src="https://midnight-md-suleiman.vercel.app/stats/streak.svg" width="100%" alt="Contributions and consecutive-day streaks over the latest 365 reported UTC dates.">
+    <img src="https://midnight-md-suleiman.vercel.app/stats/streak.svg" width="100%" alt="Contributions and consecutive-day streaks over the public GitHub calendar's date range.">
   </picture>
 </p>
 

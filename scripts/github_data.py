@@ -104,33 +104,24 @@ class PublicCalendar(HTMLParser):
         return result
 
 
-def calendar(start, end, *, as_of=None):
-    counts = {}
-    includes_today = as_of is not None and as_of.date() == end
-    if os.environ.get("GITHUB_TOKEN"):
-        query = """query($user:String!, $from:DateTime!, $to:DateTime!) {
-          user(login:$user) { contributionsCollection(from:$from, to:$to) {
-            contributionCalendar { weeks { contributionDays { date contributionCount } } }
-          } }
-        }"""
-        variables = {"user": USER, "from": f"{start}T00:00:00Z", "to": f"{end}T23:59:59Z"}
-        if includes_today:
-            variables["to"] = as_of.strftime("%Y-%m-%dT%H:%M:%SZ")
-        result = graphql(query, variables)
-        weeks = result["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
-        for week in weeks:
-            for day in week["contributionDays"]:
-                counts[date.fromisoformat(day["date"])] = day["contributionCount"]
-    else:
-        for year in range(start.year, end.year + 1):
-            parser = PublicCalendar()
-            url = f"https://github.com/users/{USER}/contributions?from={year}-01-01&to={year}-12-31"
-            parser.feed(request(url).decode())
-            counts.update(parser.counts())
-    # GitHub may not have returned the open date yet. Interior gaps remain errors.
-    if includes_today and end not in counts:
-        end -= DAY
-    return [counts[start + DAY * offset] for offset in range((end - start).days + 1)]
+def public_window(as_of):
+    """Use the very same anonymous default range and tooltips as GitHub's profile."""
+    page = request(f"https://github.com/users/{USER}/contributions").decode()
+    parser = PublicCalendar()
+    parser.feed(page)
+    counts = parser.counts()
+    if not 365 <= len(counts) <= 372 or len(counts) != len(parser.dates):
+        raise ValueError("Incomplete or duplicate public calendar dates")
+    start, end = min(counts), max(counts)
+    if (end - start).days + 1 != len(counts) or start.weekday() != 6:
+        raise ValueError("Noncontiguous public calendar or missing first Sunday")
+    if (as_of.date() - end).days not in (0, 1):
+        raise ValueError("Unexpected public calendar end date")
+    days = [counts[start + i * DAY] for i in range(len(counts))]
+    title = re.search(r"(No|[\d,]+)\s+contributions?\s+in\s+the\s+last\s+year\b", page)
+    if title is None or sum(days) != int(title[1].replace(",", "").replace("No", "0")):
+        raise ValueError("Public contribution total and daily tooltips disagree")
+    return start, end, days
 
 
 def search_count(kind, qualifiers):
@@ -172,14 +163,7 @@ def repository_languages(repositories):
 
 def collect(now=None):
     as_of = datetime.now(timezone.utc) if now is None else now.astimezone(timezone.utc)
-    end = as_of.date()
-    start = end - 364 * DAY
-    daily_counts = calendar(start, end, as_of=as_of)
-    if len(daily_counts) == 364:
-        # Keep a full 365 reported dates ending yesterday, including its actual count.
-        start -= DAY
-        end -= DAY
-        daily_counts = calendar(start, start) + daily_counts
+    start, end, daily_counts = public_window(as_of)
     repositories = []
     page = 1
     while True:

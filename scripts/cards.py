@@ -62,7 +62,7 @@ def activity(data):
         y = 78 + 38 * i
         body.append(txt(24, y, label, 15, color="#c7d5e3"))
         if key == "commits":
-            body.append(txt(137, y, "365 days", 11, color=MUTED, font=MONO))
+            body.append(txt(137, y, f"{len(data['daily_counts'])} days", 11, color=MUTED, font=MONO))
         body.append(
             txt(395, y, f"{data[key]:,}", 17, anchor="end", color=ICE, font=MONO, weight=600)
         )

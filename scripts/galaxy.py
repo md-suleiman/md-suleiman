@@ -19,11 +19,11 @@ VARIANTS = {
 
 
 @lru_cache(maxsize=1)
-def orbits():
-    """Assign 365 repeatable angular slots independent of counts or current window."""
+def orbits(length=365):
+    """Assign repeatable angular slots independent of counts or current window."""
     rng = random.Random(953174)
     points = []
-    for i in range(365):
+    for i in range(length):
         for attempt in range(2048):
             if i % 4 and attempt < 13:
                 # Keep short runs of neighboring days close enough to form asterisms.
@@ -42,7 +42,7 @@ def orbits():
                 points.append((x, y))
                 break
         else:
-            raise RuntimeError("Could not place the full 365-day orbit")
+            raise RuntimeError("Could not place the full orbit")
     return tuple(points)
 
 
@@ -103,10 +103,10 @@ def nodes(data, radius, tilt, ratio, compact):
     c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
     quiet, active, pulse, links = [], [[] for _ in range(5)], [], []
     last = None
-    points = orbits()
+    points = orbits(len(data["daily_counts"]))
     for i, n in enumerate(data["daily_counts"]):
         day = start + timedelta(days=i)
-        slot = day.toordinal() % 365
+        slot = day.toordinal() % len(points)
         a, b = points[slot]
         x = radius * (a * c - ratio * b * s)
         y = radius * (a * s + ratio * b * c)

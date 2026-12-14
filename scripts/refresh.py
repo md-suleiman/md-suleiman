@@ -18,8 +18,9 @@ SNAPSHOT = "data/profile.json"
 
 def validate(data):
     start, end = (date.fromisoformat(data[k]) for k in ("from", "through"))
-    if data["user"] != USER or (end - start).days != 364 or len(data["daily_counts"]) != 365:
-        raise ValueError("Expected a complete 365-day snapshot for the profile owner")
+    length = (end - start).days + 1
+    if data["user"] != USER or not 365 <= length <= 372 or len(data["daily_counts"]) != length:
+        raise ValueError("Expected a complete public contribution year for the profile owner")
     numbers = [data[k] for k in ("stars", "repositories", "commits", "pull_requests", "issues")]
     if any(
         type(n) is not int or n < 0

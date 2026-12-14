@@ -3,7 +3,6 @@
 import json
 import sys
 import unittest
-from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,7 +15,7 @@ class ServiceTests(unittest.TestCase):
     def setUp(self):
         self.record = None
         self.now = 1800000001
-        for key in ("expires", "revision", "images", "source"):
+        for key in ("expires", "revision", "images", "source", "timestamps"):
             self.addCleanup(setattr, profile, key, getattr(profile, key))
         profile.expires = 0
 
@@ -89,37 +88,39 @@ class ServiceTests(unittest.TestCase):
             patch.object(profile, "stored", self.read),
             patch.object(profile.blob, "put_blob", self.write),
             patch.object(profile, "collect") as collect,
-            patch.object(profile, "api", return_value={"workflow_runs": []}) as runs,
         ):
             profile.publish(profile.seed, self.now, self.now)
-            self.assertEqual(profile.standby(self.now + 3600), "recent snapshot")
+            self.assertEqual(profile.standby(self.now + 900), "recent collection")
             collect.assert_not_called()
-            runs.assert_not_called()
             collect.return_value = {**profile.seed, "commits": profile.seed["commits"] + 1}
             with patch.object(profile.time, "time", return_value=self.now + 7200):
                 self.assertEqual(profile.standby(self.now + 7200), "published")
             self.assertEqual(self.record["snapshot"], collect.return_value)
 
-    def test_no_recollection_or_writes_after_unchanged_success(self):
+    def test_separate_check_and_change_times(self):
         with (
             patch.object(profile, "stored", self.read),
             patch.object(profile.blob, "put_blob", self.write),
-            patch.object(profile, "collect") as collect,
-            patch.object(profile, "api") as runs,
         ):
             profile.publish(profile.seed, 1, self.now)
-            now = self.now + 8640
             with patch.object(profile, "compiled") as render:
-                self.assertEqual(profile.publish(profile.seed, 2, now), "unchanged")
+                self.assertEqual(profile.publish(profile.seed, 2, self.now + 1800), "unchanged")
                 render.assert_not_called()
-            for event in ("schedule", "workflow_dispatch"):
-                started = datetime.fromtimestamp(now - 1800, timezone.utc).isoformat()
-                runs.return_value = {"workflow_runs": [{"event": event, "run_started_at": started}]}
-                self.assertEqual(profile.standby(now), "recent collection")
-                self.assertFalse(profile.recent_collection(now + 5400))
             self.assertEqual(self.record["saved_at"], self.now)
-            self.assertEqual(self.record["writes"], 1)
-            collect.assert_not_called()
+            self.assertEqual(self.record["collected_at"], self.now + 1800)
+            with patch.object(profile, "collect") as collect:
+                self.assertEqual(profile.standby(self.now + 2200), "recent collection")
+                collect.assert_not_called()
+            update = dict(profile.seed, commits=profile.seed["commits"] + 1)
+            profile.publish(update, 3, self.now + 3600)
+            self.assertEqual(self.record["contributions_changed_at"], self.now)
+            self.assertEqual(self.record["saved_at"], self.now + 3600)
+            with (
+                patch.object(profile, "collect", side_effect=TimeoutError),
+                self.assertRaises(TimeoutError),
+            ):
+                profile.standby(self.now + 7200)
+            self.assertEqual(self.record["collected_at"], self.now + 3600)
 
     def test_cache_reuse_and_cold_fallback(self):
         profile.images = {}
@@ -143,22 +144,44 @@ class ServiceTests(unittest.TestCase):
         workflow = profile.ROOT / ".github/workflows/snapshot.yml"
         text = workflow.read_text()
         self.assertEqual(text.count("cron:"), 1)
-        self.assertIn("cron: '22,52 * * * *'", text)
+        self.assertIn("cron: '17,47 * * * *'", text)
         self.assertIn("workflow_dispatch:", text)
         self.assertIn("contents: read", text)
         self.assertNotIn("contents: write", text)
         self.assertNotIn("git push", text)
+
+    def test_coalesced_overdue_reads_and_locked_backup(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        with (
+            patch.object(profile, "stored", self.read),
+            patch.object(profile.blob, "put_blob", self.write),
+        ):
+            profile.publish(profile.seed, 1, self.now)
+        with (
+            patch.object(profile, "stored", side_effect=self.read) as read,
+            patch.object(profile, "collect") as collect,
+        ):
+            with ThreadPoolExecutor(8) as pool:
+                results = list(pool.map(profile.current, [self.now + 3600] * 12))
+            self.assertEqual(read.call_count, 1)
+            self.assertLessEqual(results[0][3], 60)
+            self.assertTrue(all(item == results[0] for item in results))
+            with profile.BACKUP_LOCK:
+                self.assertEqual(profile.standby(self.now + 3600), "collection in progress")
+            collect.assert_not_called()
 
     def test_hobby_write_budget(self):
         with (
             patch.object(profile, "stored", self.read),
             patch.object(profile.blob, "put_blob", self.write),
         ):
+            midnight = self.now - self.now % 86400
             for minute in range(0, 1440, 15):
                 data = {**profile.seed, "commits": minute}
-                profile.publish(data, self.now + minute * 60, self.now + minute * 60)
+                profile.publish(data, midnight + minute * 60, midnight + minute * 60)
             self.assertLessEqual(self.record["writes"] * 31, 1800)
-            self.assertGreater(self.record["snapshot"]["commits"], 1380)
+            self.assertEqual(self.record["writes"], profile.MAX_WRITES_PER_DAY)
 
 
 if __name__ == "__main__":

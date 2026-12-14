@@ -14,7 +14,7 @@ from arcade import chase
 from cards import streaks
 from github_data import (
     PublicCalendar,
-    calendar,
+    public_window,
     collect,
     repository_languages,
     request,
@@ -46,54 +46,55 @@ class RefreshTests(unittest.TestCase):
             with self.subTest(days=days):
                 self.assertEqual(streaks(days, last_day_is_open=True), expected)
 
-    def snapshot_at(self, instant, counts):
-        days = [{"date": str(d), "contributionCount": n} for d, n in counts.items()]
-        response = {
-            "data": {
-                "user": {
-                    "contributionsCollection": {
-                        "contributionCalendar": {"weeks": [{"contributionDays": days}]}
-                    }
-                }
-            }
-        }
+    def page(self, counts, total=None):
+        if total is None:
+            total = sum(counts.values())
+        return (
+            f"<h2>{total} contributions in the last year</h2>"
+            + "".join(
+                f'<td id="d{i}" data-date="{day}"></td><tool-tip for="d{i}">{n or "No"} contributions on {day}.</tool-tip>'
+                for i, (day, n) in enumerate(counts.items())
+            )
+        ).encode()
+
+    def test_native_window_utc_and_anonymous_calendar(self):
+        first = date(2025, 12, 14)
+        for length in range(365, 373):
+            counts = {first + timedelta(days=i): 0 for i in range(length)}
+            last = max(counts)
+            counts[first] = 4
+            counts[last] = 3
+            with (
+                patch.dict(os.environ, {"GITHUB_TOKEN": "offline-test"}),
+                patch("github_data.request", return_value=self.page(counts)) as req,
+                patch("github_data.api", return_value=[]),
+                patch("github_data.search_count", return_value=225),
+            ):
+                snap = collect(datetime.fromisoformat(f"{last}T05:30:00+05:30"))
+            req.assert_called_once_with("https://github.com/users/md-suleiman/contributions")
+            self.assertEqual((snap["from"], snap["through"]), (str(first), str(last)))
+            self.assertEqual(snap["daily_counts"], list(counts.values()))
+            self.assertEqual(snap["commits"], 225)
+            self.assertIn("7 contributions", render(snap)["assets/stats/streak.svg"])
+
+    def test_missing_or_inconsistent_dates(self):
+        start = date(2027, 2, 28)
+        counts = {start + timedelta(days=i): 0 for i in range(368)}
+        counts[date(2028, 2, 29)] = 3
+        now = datetime.fromisoformat("2028-03-02T00:00:02+00:00")
+        with patch("github_data.request", return_value=self.page(counts)):
+            self.assertEqual(public_window(now)[1], date(2028, 3, 1))
         with (
-            patch.dict(os.environ, {"GITHUB_TOKEN": "offline-test"}),
-            patch("github_data.request", return_value=json.dumps(response).encode()) as get,
-            patch("github_data.api", return_value=[]),
-            patch("github_data.search_count", return_value=0),
+            patch("github_data.request", return_value=self.page(counts, 5)),
+            self.assertRaises(ValueError),
         ):
-            snapshot = collect(datetime.fromisoformat(instant))
-        return snapshot, get.call_args_list[0].kwargs["query"]["variables"]["to"]
-
-    def test_utc_rollover_closes_yesterdays_grace(self):
-        jan1 = date(2027, 1, 1)
-        counts = {jan1 - timedelta(days=i): 0 for i in range(366)}
-        counts[date(2026, 12, 30)] = 3
-        for instant, through, cutoff, current in [
-            ("2027-01-01T05:29:59+05:30", "2026-12-31", "2026-12-31T23:59:59Z", 1),
-            ("2026-12-31T16:00:00-08:00", "2027-01-01", "2027-01-01T00:00:00Z", 0),
-        ]:
-            snapshot, query_end = self.snapshot_at(instant, counts)
-            self.assertEqual((snapshot["through"], query_end), (through, cutoff))
-            files = render(snapshot)
-            self.assertIn(f"Current streak {current} days", files["assets/stats/streak.svg"])
-            self.assertIn(f"{through}: 0 contributions", files["assets/pacman/calendar-dark.svg"])
-
-    def test_unreported_today_and_missing_interior_day(self):
-        today = date(2028, 3, 1)
-        counts = {today - timedelta(days=i): 0 for i in range(1, 366)}
-        counts[date(2028, 2, 29)] = 2
-        snapshot, _ = self.snapshot_at("2028-03-01T00:02:00+00:00", counts)
-        self.assertEqual(snapshot["through"], "2028-02-29")
-        self.assertEqual(snapshot["as_of_date"], "2028-03-01")
-        self.assertEqual(snapshot["daily_counts"], [0] * 364 + [2])
-        files = render(snapshot)
-        self.assertIn("Current streak 1 days", files["assets/stats/streak.svg"])
-        self.assertNotIn("2028-03-01:", files["assets/pacman/calendar-dark.svg"])
-        del counts[date(2028, 2, 28)]
-        with self.assertRaises(KeyError):
-            self.snapshot_at("2028-03-01T00:02:00+00:00", counts)
+            public_window(now)
+        del counts[date(2028, 2, 29)]
+        with (
+            patch("github_data.request", return_value=self.page(counts)),
+            self.assertRaises(ValueError),
+        ):
+            public_window(now)
 
     def test_chase_is_closed_and_visits_each_active_cell(self):
         for points in ([], [(2, 3)], [(0, 5), (21, 0), (21, 1), (52, 6)]):
@@ -103,32 +104,6 @@ class RefreshTests(unittest.TestCase):
             self.assertTrue(
                 all(abs(x - a) + abs(y - b) == 1 for (x, y), (a, b) in zip(route, route[1:]))
             )
-
-    def test_graphql_exact_dates_and_missing_day(self):
-        start = date.fromisoformat(self.data["from"])
-        end = date.fromisoformat(self.data["through"])
-        days = [
-            {"date": str(start + timedelta(days=i)), "contributionCount": n}
-            for i, n in enumerate(self.data["daily_counts"])
-        ]
-        calendar_data = {
-            "weeks": [{"contributionDays": days[i : i + 7]} for i in range(0, len(days), 7)]
-        }
-        result = {
-            "data": {"user": {"contributionsCollection": {"contributionCalendar": calendar_data}}}
-        }
-        with patch.dict(os.environ, {"GITHUB_TOKEN": "offline-test"}):
-            with patch("github_data.request", return_value=json.dumps(result).encode()) as get:
-                self.assertEqual(calendar(start, end), self.data["daily_counts"])
-                variables = get.call_args.kwargs["query"]["variables"]
-                self.assertEqual(variables["from"], str(start) + "T00:00:00Z")
-                self.assertEqual(variables["to"], str(end) + "T23:59:59Z")
-            calendar_data["weeks"][0]["contributionDays"].pop()
-            with (
-                patch("github_data.request", return_value=json.dumps(result).encode()),
-                self.assertRaises(KeyError),
-            ):
-                calendar(start, end)
 
     def test_tooltip_contract(self):
         parser = PublicCalendar()

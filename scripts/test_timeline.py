@@ -64,6 +64,13 @@ class TimelineTests(unittest.TestCase):
                 )
                 self.assertEqual(len(month_groups(d for d, n in entries)), 12)
 
+    def test_full_week_boundaries(self):
+        for days in range(365,373):
+            for compact in (False,True):
+                orbit = layout(compact, days)
+                self.assertEqual(len(set(orbit.xy)), days)
+                self.assertEqual(orbit.xy[-1], layout(compact).xy[-1])
+
     def test_marker_and_scale(self):
         stale = dict(self.data)
         stale["as_of_date"] = str(

@@ -7,11 +7,10 @@ import os
 import sys
 import threading
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
 import jwt
@@ -21,7 +20,7 @@ from vercel.blob.errors import BlobNotFoundError
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from galaxy import VARIANTS, galaxy  # noqa: E402
-from github_data import api, collect  # noqa: E402
+from github_data import collect  # noqa: E402
 from refresh import SNAPSHOT, render, validate  # noqa: E402
 from timeline import VARIANTS as TIMELINES, timeline  # noqa: E402
 
@@ -29,15 +28,16 @@ ISSUER = "https://token.actions.githubusercontent.com"
 KEYS = jwt.PyJWKClient(ISSUER + "/.well-known/jwks", timeout=6)
 WORKFLOW = "md-suleiman/md-suleiman/.github/workflows/snapshot.yml@refs/heads/main"
 STORE_KEY = "profile.json"
-SLOT_SECONDS = 300
+SLOT_SECONDS = 120
 PROPAGATION_SECONDS = 60
-FRESH_SECONDS = 2 * 3600
+FRESH_SECONDS = 28 * 60
+MAX_WRITES_PER_DAY = 50
 BASE_FILES = {"profile.json"} | {
     name + suffix + ".svg"
     for name in ("overview", "streak", "calendar-dark", "calendar-light")
     for suffix in ("", "-compact")
 }
-LOCK = threading.Lock()
+LOCK = threading.RLock()
 
 
 def digest(body):
@@ -82,22 +82,35 @@ source = "bundled"
 expires = 0
 
 
+# Metadata lives outside profile.json, so unchanged checks don't alter the
+# image ETags or snapshot digest. The legacy record used saved_at alone.
+timestamps = (0, 0, 0)
+
+
 def stored():
     return json.loads(blob.get_blob(STORE_KEY, access="private").body)
 
 
 def current(now):
-    global images, revision, source, expires
+    global images, revision, source, expires, timestamps
     with LOCK:
         if now >= expires:
             try:
                 record = stored()
                 data = record["snapshot"]
+                stamp = record.get("collected_at", record["saved_at"])
+                changed = record.get("contributions_changed_at", record["saved_at"])
+                times = (stamp, record["saved_at"], changed)
                 if now < record["switch_at"]:
                     data = record["previous"]
+                    times = tuple(record.get("previous_times", (0, 0, 0)))
                 images, revision = compiled(data)
+                timestamps = times
                 source = "blob"
-                expires = (now // SLOT_SECONDS + 1) * SLOT_SECONDS
+                # Single-flight revalidation of private storage only. Anonymous
+                # image requests must never fan out to GitHub or cause writes.
+                slot = 60 if now - stamp >= FRESH_SECONDS else SLOT_SECONDS
+                expires = (now // slot + 1) * slot
             except Exception as error:
                 # Keep serving the last complete render on storage or validation errors.
                 print("Snapshot unavailable:", type(error).__name__, flush=True)
@@ -120,32 +133,42 @@ def publish(data, issued_at, now):
             old = stored()
         except BlobNotFoundError:
             old = None
-        if old and old["snapshot"] == data:
-            return "unchanged"
+        same = old and old["snapshot"] == data
         if old and (issued_at <= old["issued_at"] or data["through"] < old["snapshot"]["through"]):
+            if same:
+                return "unchanged"
             raise ValueError("Stale snapshot")
-        writes = 0
-        if old and now // 86400 == old["saved_at"] // 86400:
-            writes = old["writes"]
-            # Keep headroom under 2,000 advanced operations/month even under heavy activity.
-            if writes >= 24 and now - old["saved_at"] < 45 * 60:
-                return "deferred by write budget"
-        # Unchanged submissions and budget deferrals need no SVG work.
-        compiled(data)
-        previous = data
-        if old:
-            previous = old["snapshot"] if now >= old["switch_at"] else old["previous"]
-        # Allow Blob to invalidate the old object in every region before the
-        # first shared cache boundary at which any image can show new data.
-        switch_at = ((now + PROPAGATION_SECONDS) // SLOT_SECONDS + 1) * SLOT_SECONDS
-        record = {
-            "snapshot": data,
-            "previous": previous,
-            "switch_at": switch_at if old else now,
-            "saved_at": now,
-            "issued_at": issued_at,
-            "writes": writes + 1,
-        }
+        last_check = old.get("collected_at", old["saved_at"]) if old else 0
+        writes = old["writes"] if old and now // 86400 == last_check // 86400 else 0
+        if writes >= MAX_WRITES_PER_DAY:
+            return "deferred by write budget"
+        if same:
+            # Preserve the prior switch and revision on a successful no-op.
+            record = dict(old)
+        else:
+            compiled(data)
+            previous, prior_times = data, (now, now, now)
+            changed = now
+            if old:
+                prev_changed = old.get("contributions_changed_at", old["saved_at"])
+                if all(data[k] == old["snapshot"][k] for k in ("from", "through", "daily_counts")):
+                    changed = prev_changed
+                if now >= old["switch_at"]:
+                    previous = old["snapshot"]
+                    prior_times = (last_check, old["saved_at"], prev_changed)
+                else:
+                    previous = old["previous"]
+                    prior_times = old.get("previous_times", (0, 0, 0))
+            switch_at = ((now + PROPAGATION_SECONDS) // SLOT_SECONDS + 1) * SLOT_SECONDS
+            record = {
+                "snapshot": data,
+                "previous": previous,
+                "previous_times": prior_times,
+                "switch_at": switch_at if old else now,
+                "saved_at": now,
+                "contributions_changed_at": changed,
+            }
+        record.update(collected_at=now, issued_at=issued_at, writes=writes + 1)
         blob.put_blob(
             STORE_KEY,
             json.dumps(record, separators=(",", ":")).encode(),
@@ -155,40 +178,28 @@ def publish(data, issued_at, now):
             cache_control_max_age=900,
         )
         expires = 0
-        return "published"
+        return "unchanged" if same else "published"
 
 
-def recent_collection(now):
-    # A successful job can report unchanged data without touching Blob.
-    # Use its start time so a delayed run cannot extend the freshness window.
-    path = "/repos/md-suleiman/md-suleiman/actions/workflows/snapshot.yml/runs"
-    try:
-        runs = api(path + "?branch=main&status=success&per_page=1&exclude_pull_requests=true")
-        for run in runs["workflow_runs"]:
-            if run["event"] in {"schedule", "workflow_dispatch"}:
-                started = datetime.fromisoformat(run["run_started_at"]).timestamp()
-                return 0 <= now - started < FRESH_SECONDS
-    except HTTPError as exc:
-        if exc.code not in (404, 410):
-            raise
-    except (KeyError, TypeError, ValueError):
-        # An unexpected response format is no evidence of freshness.
-        pass
-    return False
+BACKUP_LOCK = threading.Lock()
 
 
 def standby(now):
-    # GitHub can suspend cron runs on inactive public repositories. The independent
-    # Vercel schedule uses the collector's public REST/HTML path only after a gap.
+    # One authenticated hourly call, independent of Actions or visitor traffic.
+    if not BACKUP_LOCK.acquire(blocking=False):
+        return "collection in progress"
     try:
-        previous = stored()
-    except BlobNotFoundError:
-        previous = None
-    if previous and now - previous["saved_at"] < FRESH_SECONDS:
-        return "recent snapshot"
-    if previous and recent_collection(now):
-        return "recent collection"
-    return publish(collect(), now, int(time.time()))
+        try:
+            previous = stored()
+        except BlobNotFoundError:
+            previous = None
+        if previous:
+            last = previous.get("collected_at", previous["saved_at"])
+            if now - last < FRESH_SECONDS:
+                return "recent collection"
+        return publish(collect(), now, int(time.time()))
+    finally:
+        BACKUP_LOCK.release()
 
 
 class handler(BaseHTTPRequestHandler):
@@ -198,7 +209,9 @@ class handler(BaseHTTPRequestHandler):
         if filename not in BASE_FILES and filename not in VARIANTS and filename not in TIMELINES:
             self.send_error(404)
             return
-        files, version, origin, ttl = current(int(time.time()))
+        with LOCK:
+            files, version, origin, ttl = current(int(time.time()))
+            collected, changed, contributions = timestamps
         # Render only the requested artwork from the cards' exact snapshot.
         if filename in TIMELINES:
             body = timeline(files["profile.json"], *TIMELINES[filename])
@@ -207,17 +220,29 @@ class handler(BaseHTTPRequestHandler):
         else:
             body = files[filename]
         content_type = "application/json" if filename == "profile.json" else "image/svg+xml"
-        self.send_response(200)
-        self.send_header("Content-Type", content_type + "; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
+        etag = '"' + digest(body) + '"'
+        unchanged = self.headers.get("If-None-Match", "").removeprefix("W/") == etag
+        self.send_response(304 if unchanged else 200)
+        if not unchanged:
+            self.send_header("Content-Type", content_type + "; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Midnight-Snapshot", version)
         self.send_header("X-Midnight-Source", origin)
-        self.send_header("ETag", '"' + digest(body) + '"')
-        self.send_header("Cache-Control", f"public, max-age={min(60, ttl)}, must-revalidate")
-        self.send_header("Vercel-CDN-Cache-Control", f"public, s-maxage={ttl}, stale-if-error=86400")
+        for label, stamp in (
+            ("Collected", collected),
+            ("Changed", changed),
+            ("Calendar-Changed", contributions),
+        ):
+            if stamp:
+                self.send_header("X-Midnight-" + label, str(stamp))
+        self.send_header("ETag", etag)
+        self.send_header("Cache-Control", "public, no-cache, must-revalidate")
+        self.send_header(
+            "Vercel-CDN-Cache-Control", f"public, s-maxage={ttl}, stale-if-error=86400"
+        )
         self.end_headers()
-        if self.command != "HEAD":
+        if not unchanged and self.command != "HEAD":
             self.wfile.write(body)
 
     do_HEAD = do_GET
