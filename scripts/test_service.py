@@ -3,6 +3,7 @@
 import json
 import sys
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -88,14 +89,65 @@ class ServiceTests(unittest.TestCase):
             patch.object(profile, "stored", self.read),
             patch.object(profile.blob, "put_blob", self.write),
             patch.object(profile, "collect") as collect,
+            patch.object(profile, "api", return_value={"workflow_runs": []}) as runs,
         ):
             profile.publish(profile.seed, self.now, self.now)
             self.assertEqual(profile.standby(self.now + 3600), "recent snapshot")
             collect.assert_not_called()
+            runs.assert_not_called()
             collect.return_value = {**profile.seed, "commits": profile.seed["commits"] + 1}
             with patch.object(profile.time, "time", return_value=self.now + 7200):
                 self.assertEqual(profile.standby(self.now + 7200), "published")
             self.assertEqual(self.record["snapshot"], collect.return_value)
+
+    def test_no_recollection_or_writes_after_unchanged_success(self):
+        with (
+            patch.object(profile, "stored", self.read),
+            patch.object(profile.blob, "put_blob", self.write),
+            patch.object(profile, "collect") as collect,
+            patch.object(profile, "api") as runs,
+        ):
+            profile.publish(profile.seed, 1, self.now)
+            now = self.now + 8640
+            with patch.object(profile, "compiled") as render:
+                self.assertEqual(profile.publish(profile.seed, 2, now), "unchanged")
+                render.assert_not_called()
+            for event in ("schedule", "workflow_dispatch"):
+                started = datetime.fromtimestamp(now - 1800, timezone.utc).isoformat()
+                runs.return_value = {"workflow_runs": [{"event": event, "run_started_at": started}]}
+                self.assertEqual(profile.standby(now), "recent collection")
+                self.assertFalse(profile.recent_collection(now + 5400))
+            self.assertEqual(self.record["saved_at"], self.now)
+            self.assertEqual(self.record["writes"], 1)
+            collect.assert_not_called()
+
+    def test_cache_reuse_and_cold_fallback(self):
+        profile.images = {}
+        profile.source = "bundled"
+        with patch.object(profile, "stored", side_effect=TimeoutError):
+            files, revision, source, _ = profile.current(self.now)
+            self.assertEqual(source, "bundled")
+            self.assertEqual(set(files), profile.BASE_FILES)
+            self.assertEqual(revision, profile.compiled(profile.seed)[1])
+        with (
+            patch.object(profile, "stored", self.read),
+            patch.object(profile.blob, "put_blob", self.write),
+        ):
+            profile.publish(profile.seed, 1, self.now)
+            with patch.object(profile, "render") as render:
+                self.assertEqual(profile.current(self.now + 301)[0], files)
+                self.assertEqual(profile.current(self.now + 601)[0], files)
+                render.assert_not_called()
+
+    def test_schedule_is_read_only_and_half_hourly(self):
+        workflow = profile.ROOT / ".github/workflows/snapshot.yml"
+        text = workflow.read_text()
+        self.assertEqual(text.count("cron:"), 1)
+        self.assertIn("cron: '22,52 * * * *'", text)
+        self.assertIn("workflow_dispatch:", text)
+        self.assertIn("contents: read", text)
+        self.assertNotIn("contents: write", text)
+        self.assertNotIn("git push", text)
 
     def test_hobby_write_budget(self):
         with (

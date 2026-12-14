@@ -7,9 +7,11 @@ import os
 import sys
 import threading
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
 import jwt
@@ -18,7 +20,7 @@ from vercel.blob.errors import BlobNotFoundError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from github_data import collect  # noqa: E402
+from github_data import api, collect  # noqa: E402
 from refresh import SNAPSHOT, render, validate  # noqa: E402
 
 ISSUER = "https://token.actions.githubusercontent.com"
@@ -27,6 +29,12 @@ WORKFLOW = "md-suleiman/md-suleiman/.github/workflows/snapshot.yml@refs/heads/ma
 STORE_KEY = "profile.json"
 SLOT_SECONDS = 300
 PROPAGATION_SECONDS = 60
+FRESH_SECONDS = 2 * 3600
+BASE_FILES = {"profile.json"} | {
+    name + suffix + ".svg"
+    for name in ("overview", "streak", "calendar-dark", "calendar-light")
+    for suffix in ("", "-compact")
+}
 LOCK = threading.Lock()
 
 
@@ -55,14 +63,19 @@ def authorize(token, body):
 
 
 def compiled(snapshot):
-    files = render(snapshot)
+    return _compile(json.dumps(snapshot, separators=(",", ":")))
+
+
+@lru_cache(maxsize=2)
+def _compile(encoded):
+    files = render(json.loads(encoded))
     content = {Path(path).name: text.encode() for path, text in files.items()}
     return content, digest(content["profile.json"])[:20]
 
 
 # This checked-in snapshot is also available during a cold start with a storage outage.
 seed = json.loads((ROOT / SNAPSHOT).read_bytes())
-images, revision = compiled(seed)
+images, revision = {}, ""
 source = "bundled"
 expires = 0
 
@@ -86,6 +99,8 @@ def current(now):
             except Exception as error:
                 # Keep serving the last complete render on storage or validation errors.
                 print("Snapshot unavailable:", type(error).__name__, flush=True)
+                if not images:
+                    images, revision = compiled(seed)
                 if source == "blob":
                     source = "memory"
                 expires = now + 30
@@ -98,8 +113,6 @@ def publish(data, issued_at, now):
     as_of = date.fromisoformat(data["as_of_date"])
     if as_of - date.fromisoformat(data["through"]) not in (timedelta(), timedelta(days=1)):
         raise ValueError("Invalid date range")
-    # Verify every responsive variant before replacing the durable copy.
-    compiled(data)
     with LOCK:
         try:
             old = stored()
@@ -115,6 +128,8 @@ def publish(data, issued_at, now):
             # Keep headroom under 2,000 advanced operations/month even under heavy activity.
             if writes >= 24 and now - old["saved_at"] < 45 * 60:
                 return "deferred by write budget"
+        # Unchanged submissions and budget deferrals need no SVG work.
+        compiled(data)
         previous = data
         if old:
             previous = old["snapshot"] if now >= old["switch_at"] else old["previous"]
@@ -141,6 +156,25 @@ def publish(data, issued_at, now):
         return "published"
 
 
+def recent_collection(now):
+    # A successful job can report unchanged data without touching Blob.
+    # Use its start time so a delayed run cannot extend the freshness window.
+    path = "/repos/md-suleiman/md-suleiman/actions/workflows/snapshot.yml/runs"
+    try:
+        runs = api(path + "?branch=main&status=success&per_page=1&exclude_pull_requests=true")
+        for run in runs["workflow_runs"]:
+            if run["event"] in {"schedule", "workflow_dispatch"}:
+                started = datetime.fromisoformat(run["run_started_at"]).timestamp()
+                return 0 <= now - started < FRESH_SECONDS
+    except HTTPError as exc:
+        if exc.code not in (404, 410):
+            raise
+    except (KeyError, TypeError, ValueError):
+        # An unexpected response format is no evidence of freshness.
+        pass
+    return False
+
+
 def standby(now):
     # GitHub can suspend cron runs on inactive public repositories. The independent
     # Vercel schedule uses the collector's public REST/HTML path only after a gap.
@@ -148,8 +182,10 @@ def standby(now):
         previous = stored()
     except BlobNotFoundError:
         previous = None
-    if previous and now - previous["saved_at"] < 2 * 3600:
+    if previous and now - previous["saved_at"] < FRESH_SECONDS:
         return "recent snapshot"
+    if previous and recent_collection(now):
+        return "recent collection"
     return publish(collect(), now, int(time.time()))
 
 
@@ -157,7 +193,7 @@ class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
         filename = parse_qs(url.query).get("file", [Path(url.path).name])[0]
-        if filename not in images:
+        if filename not in BASE_FILES:
             self.send_error(404)
             return
         files, version, origin, ttl = current(int(time.time()))
