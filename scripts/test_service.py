@@ -4,7 +4,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from api import profile
@@ -55,6 +55,31 @@ class ServiceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 profile.publish({**updated, "daily_counts": []}, 4, self.now + 5)
             self.assertEqual(self.record["snapshot"], updated)
+
+    def test_proxy_lifetime_and_conditional_request_across_revisions(self):
+        def get(etag=None):
+            request = Mock(path="/stats/streak.svg", command="GET")
+            request.headers = {"If-None-Match": etag} if etag else {}
+            profile.handler.do_GET(request)
+            headers = dict(call.args for call in request.send_header.call_args_list)
+            self.assertIn("max-age=0", headers["Cache-Control"])
+            self.assertIn("s-maxage=60", headers["Cache-Control"])
+            self.assertIn("no-cache", headers["Cache-Control"])
+            self.assertIn("s-maxage=119,", headers["Vercel-CDN-Cache-Control"])
+            return request, headers
+
+        with patch.object(profile, "current") as current:
+            current.return_value = ({"streak.svg": b"old"}, "a", "blob", 119)
+            first, headers = get()
+            first.send_response.assert_called_once_with(200)
+            cached, _ = get("W/" + headers["ETag"])
+            cached.send_response.assert_called_once_with(304)
+            cached.wfile.write.assert_not_called()
+            current.return_value = ({"streak.svg": b"new"}, "b", "blob", 119)
+            updated, changed = get(headers["ETag"])
+            updated.send_response.assert_called_once_with(200)
+            updated.wfile.write.assert_called_once_with(b"new")
+            self.assertNotEqual(headers["ETag"], changed["ETag"])
 
     def test_only_trusted_workflow_can_publish(self):
         valid = {

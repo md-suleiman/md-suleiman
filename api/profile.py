@@ -237,7 +237,12 @@ class handler(BaseHTTPRequestHandler):
             if stamp:
                 self.send_header("X-Midnight-" + label, str(stamp))
         self.send_header("ETag", etag)
-        self.send_header("Cache-Control", "public, no-cache, must-revalidate")
+        # A downstream shared image cache may ignore no-cache on its own.
+        # Keep browser validation, explicitly bound proxy freshness, and let
+        # Vercel use the independent aligned slot below.
+        self.send_header(
+            "Cache-Control", "public, no-cache, max-age=0, s-maxage=60, must-revalidate"
+        )
         self.send_header(
             "Vercel-CDN-Cache-Control", f"public, s-maxage={ttl}, stale-if-error=86400"
         )
