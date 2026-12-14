@@ -1,16 +1,16 @@
 # Maintaining MIDNIGHT
 
-Open [the visual preview](preview/index.html) in a browser. It loads the checked-in artwork directly from disk. Its theme picker switches the preview between light and dark. Resize the browser to see the phone composition. The root [README](README.md) is the GitHub profile.
+Run `python -B scripts/preview.py` from the repository root to create a local preview in `preview/index.html`. Open the file in a browser and use its theme picker or resize the window. The generated files stay local. The root [README](README.md) is the GitHub profile.
 
 ## Live profile
 
-[Suleiman’s profile](https://github.com/md-suleiman) loads its statistics, streak and arcade from the separate `midnight-md-suleiman` Vercel project. [Inspect the public data](https://midnight-md-suleiman.vercel.app/profile.json) or [run the collector manually](https://github.com/md-suleiman/md-suleiman/actions/workflows/snapshot.yml) on `main`. The checked-in snapshot and SVGs support offline previews and recovery. Routine refreshes never change files in Git.
+[Suleiman’s profile](https://github.com/md-suleiman) loads its statistics, streak and Galactic Timeline from the separate `midnight-md-suleiman` Vercel project. [Inspect the public data](https://midnight-md-suleiman.vercel.app/profile.json) or [run the collector manually](https://github.com/md-suleiman/md-suleiman/actions/workflows/snapshot.yml) on `main`. The checked-in snapshot and SVGs support offline previews and recovery. Routine refreshes never change files in Git.
 
 ## Refresh schedule and data definitions
 
 The collector is scheduled every 30 minutes at **22 and 52** past the UTC hour, for 48 scheduled checks per day. GitHub can delay or skip scheduled runs. Use the Actions event label to distinguish a schedule from a manual dispatch. The job uses GitHub’s temporary read-only repository token to fetch public data. The service checks a short-lived GitHub OIDC token bound to the exact payload, workflow, repository ID and branch. No personal access token is needed. The `id-token: write` permission lets the job request that identity. It has no access to write repository contents.
 
-Vercel validates all eight SVGs before saving changed data to one private Blob. Each response carries the same `X-Midnight-Snapshot` identifier for a given revision. The cards switch together at a five-minute boundary after allowing at least a minute for storage propagation. GitHub’s search index, scheduler and image proxy can add delays. API errors and incomplete responses leave the last successful snapshot intact. During a storage outage the service reuses its last render, or the bundled snapshot on a cold start.
+Vercel validates the eight base SVGs before saving changed data to one private Blob. Each response carries the same `X-Midnight-Snapshot` identifier for a given revision. The cards switch together at a five-minute boundary after allowing at least a minute for storage propagation. GitHub’s search index, scheduler and image proxy can add delays. API errors and incomplete responses leave the last successful snapshot intact. During a storage outage the service reuses its last render, or the bundled snapshot on a cold start.
 
 The hourly [Vercel backup](https://vercel.com/docs/schedules) is scheduled at minute 33. It skips collection for two hours after a write. For older snapshots it first looks for a successful primary run within two hours, including checks that found no changes. This avoids writing timestamps to storage. If neither is fresh, it fetches public GitHub data independently. This covers [GitHub disabling schedules after inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Both paths skip redundant renders and unchanged writes. After 24 updates in a UTC day the minimum write interval becomes 45 minutes for the rest of that day. This leaves room within the [Hobby Blob allowance](https://vercel.com/docs/vercel-blob/usage-and-pricing). Storage, function and CDN usage still depend on traffic.
 
@@ -27,25 +27,17 @@ Production uses the private `midnight-profile-snapshots` store and a sensitive `
 | Current streak | Consecutive active dates through today UTC. If today has a reported zero, yesterday’s run is retained until UTC midnight. A completed day with zero contributions breaks the run. |
 | Longest streak | Largest uninterrupted sequence of nonzero dates **within the displayed window**. A run crossing the start boundary is counted from the first displayed date. |
 
-The date range on the streak and arcade cards applies to commits and contributions. Repository inventory, stars, languages and all-time search totals reflect the time of collection. Counts can differ from third-party widgets with other scopes. The [public snapshot](https://midnight-md-suleiman.vercel.app/profile.json) includes the language bytes and daily counts, ordered from `from` through `through`.
+The date range on the streak and timeline cards applies to commits and contributions. Repository inventory, stars, languages and all-time search totals reflect the time of collection. Counts can differ from third-party widgets with other scopes. The [public snapshot](https://midnight-md-suleiman.vercel.app/profile.json) includes the language bytes and daily counts, ordered from `from` through `through`.
 
 The scheduled collector uses GitHub’s REST API and GraphQL contribution calendar. The Vercel backup and local collection without a token use GitHub’s public calendar pages and read exact counts from date-linked tooltips. If GitHub omits today, both graphics use the 365 reported dates ending yesterday. The snapshot records the refresh date in `as_of_date` so offline rendering preserves the same interpretation. Missing completed dates, unexpected tooltip text, incomplete search results and API errors abort the refresh. Transient failures receive bounded retries. A longer rate-limit reset leaves the last successful snapshot in place. [REST search](https://docs.github.com/en/rest/search/search) · [GraphQL contribution calendar](https://docs.github.com/en/graphql/reference/users#contributioncalendar)
 
-## Arcade
+## Galactic timeline
 
-One square represents one date, with Sunday at the top. Blues map to 0, 1, 2–3, 4–7 and 8+ contributions. Every active date receives a pellet. Pac-Man follows a deterministic closed route through those dates, and two ghosts follow the same route a few cells behind. Eating a pellet preserves the underlying activity colour. Reduced-motion clients see a stationary board. Phones display the same board in two consecutive strips.
+Read the months clockwise from the centre. Each bright star on the spiral is one active UTC date. Size scales logarithmically and the core brightens with activity. The faint track contains the inactive dates. The pulse appears only if the snapshot includes the open day. The oldest partial month can repeat the current month, so only the later occurrence gets a label. Both portions count toward the full 365 days.
 
-The existing Pac-Man contribution generator was reviewed during design. This implementation uses its own SVG renderer so the same checked snapshot drives both the streak and the arcade, with no runtime dependency on another service. [Existing generator](https://github.com/abozanona/pacman-contribution-graph)
+The service renders [the desktop image](https://midnight-md-suleiman.vercel.app/galaxy/timeline-dark.svg) and its other theme and size variants on demand from the same serialized snapshot as the cards. The existing `/galaxy/` route and cache are shared. No separate storage writes or timers are needed. The background uses the original textures in `artwork/galaxy/`. Its dust and tiny points are decorative.
 
-## Galaxy preview
-
-[Compare the two animations](https://midnight-md-suleiman.vercel.app/preview/#galaxy) inside the profile layout. The README still uses the arcade. The comparison controls live only on the preview page.
-
-The service draws the Galaxy on demand from the exact same serialized snapshot it serves at `/profile.json`. The desktop and phone views share 365 positions in an inclined disk. Each calendar date takes its ordinal modulo 365, so rolling the window forward preserves every surviving date’s position. Rings mark zero activity. Four-point stars scale logarithmically with contributions. Thin paths join nearby consecutive active dates. The pulse appears only when the snapshot includes the open UTC date. Tiny background points, clouds and the galactic core are decorative.
-
-The two WebP textures in `artwork/galaxy/` were synthesized offline. To redraw the dust, run `python -B scripts/build_dust.py` in a separate environment with NumPy, SciPy and Pillow. The service embeds those files directly in the SVG and needs none of these libraries. The four rendered variants are cached in memory. They require no separate collector, storage writes or scheduled runs.
-
-To include the comparison when deploying, run `python -B scripts/galaxy_preview.py public/preview` from the root of a clean deployment copy before uploading it. That command copies the original static images and generates the comparison HTML. Leave the generated preview out of Git. Keep `artwork/galaxy/` in the function bundle. For local inspection, `python -B scripts/galaxy.py data/profile.json preview/galaxy` renders four standalone SVGs from the offline snapshot.
+For emergency restoration, copy only section 03 of `README.md` from commit `60a4fb0` into a new commit. The original `scripts/arcade.py`, checked-in graphics and `/pacman/calendar-*.svg` endpoints remain available. The previous comparison page is retired.
 
 ## Resource estimate
 
@@ -66,7 +58,8 @@ python -B scripts/preview.py           # Sync the offline preview after a README
 python -B scripts/test_refresh.py      # Exercise calendar, route and failure cases
 python -m pip install -r requirements.txt  # In a virtual environment for service tests
 python -B scripts/test_service.py      # Check identity, caching, failover and write limits
-python -B scripts/test_galaxy.py       # Check real dates, stable positions and preview isolation
+python -B scripts/test_galaxy.py       # Check the original Galaxy renderer
+python -B scripts/test_timeline.py     # Verify the timeline against all 365 days
 python -B scripts/check.py             # Verify assets, links, snapshot and preview
 ```
 

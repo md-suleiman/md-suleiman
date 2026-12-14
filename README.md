@@ -38,14 +38,14 @@
   </picture>
 </p>
 
-<h3>03 / Contribution arcade</h3>
+<h3>03 / Galactic timeline</h3>
 
 <p align="center">
   <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.vercel.app/pacman/calendar-dark-compact.svg">
-    <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.vercel.app/pacman/calendar-light-compact.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.vercel.app/pacman/calendar-dark.svg">
-    <img src="https://midnight-md-suleiman.vercel.app/pacman/calendar-light.svg" width="100%" alt="Pac-Man eats pellets on active dates in Suleiman's contribution calendar, followed by two ghosts. Blue intensity shows daily activity.">
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.vercel.app/galaxy/timeline-dark-compact.svg">
+    <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.vercel.app/galaxy/timeline-light-compact.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.vercel.app/galaxy/timeline-dark.svg">
+    <img src="https://midnight-md-suleiman.vercel.app/galaxy/timeline-light.svg" width="100%" alt="Daily GitHub contributions. Follow the months clockwise from the centre. Each star on the spiral represents one active day. Larger stars mean more contributions.">
   </picture>
 </p>
 

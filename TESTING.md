@@ -1,12 +1,16 @@
 # MIDNIGHT verification
 
-## Half-hour refresh and Galaxy preview
+## Galactic timeline
+
+The timeline tests cover all four responsive assets, the active dates, the open-day pulse and the shared contribution counts. Run the [offline checks](GUIDE.md#local-commands) from the repository root. The public comparison page has been retired. Only an Actions run marked `schedule` verifies the primary automatic refresh. Vercel backup checks have separate execution records.
+
+## Earlier half-hour refresh and Galaxy preview checks
 
 The [manual run](https://github.com/md-suleiman/md-suleiman/actions/runs/49370491623) after the schedule change succeeded and returned an unchanged snapshot. Check [scheduled runs](https://github.com/md-suleiman/md-suleiman/actions/workflows/snapshot.yml?query=event%3Aschedule) separately. A dispatch does not demonstrate that GitHub has started an automatic run.
 
 The offline suite now includes 12 collector tests, 7 service tests and 4 Galaxy tests. These cover the half-hour cadence, unchanged successful checks, stale snapshots, storage errors, date rollover, all 365 positions and whether the marker for the open UTC date is present.
 
-The draft Galaxy section passed through GitHub’s Markdown API. Its image proxy returned the exact Vercel SVG bytes in both themes and sizes. The animations played in Chromium and Firefox. The draft was inspected in a browser-local copy of the profile layout. The public README retains Pac-Man.
+The draft Galaxy section passed through GitHub’s Markdown API. Its image proxy returned the exact Vercel SVG bytes in both themes and sizes. The animations played in Chromium and Firefox. The draft was inspected in a browser-local copy of the profile layout. At that stage, the public README still showed the arcade.
 
 ## Live service verification
 

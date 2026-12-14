@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from galaxy import VARIANTS, galaxy  # noqa: E402
 from github_data import api, collect  # noqa: E402
 from refresh import SNAPSHOT, render, validate  # noqa: E402
+from timeline import VARIANTS as TIMELINES, timeline  # noqa: E402
 
 ISSUER = "https://token.actions.githubusercontent.com"
 KEYS = jwt.PyJWKClient(ISSUER + "/.well-known/jwks", timeout=6)
@@ -194,12 +195,14 @@ class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
         filename = parse_qs(url.query).get("file", [Path(url.path).name])[0]
-        if filename not in BASE_FILES and filename not in VARIANTS:
+        if filename not in BASE_FILES and filename not in VARIANTS and filename not in TIMELINES:
             self.send_error(404)
             return
         files, version, origin, ttl = current(int(time.time()))
-        # The optional preview incurs no Galaxy rendering on normal profile requests.
-        if filename in VARIANTS:
+        # Render only the requested artwork from the cards' exact snapshot.
+        if filename in TIMELINES:
+            body = timeline(files["profile.json"], *TIMELINES[filename])
+        elif filename in VARIANTS:
             body = galaxy(files["profile.json"], *VARIANTS[filename])
         else:
             body = files[filename]

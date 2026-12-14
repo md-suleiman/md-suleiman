@@ -2,14 +2,11 @@
 
 import json
 import math
-import tempfile
 import unittest
 from datetime import date, timedelta
-from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from galaxy import VARIANTS, galaxy, orbits, scale
-from galaxy_preview import build
 from svg import ROOT
 
 
@@ -89,19 +86,11 @@ class GalaxyTests(unittest.TestCase):
                     self.assertLess(abs(u * math.cos(t) - v * math.sin(t)), w / 2 - 13)
                     self.assertLess(abs(u * math.sin(t) + v * math.cos(t)), h / 2 - 13)
 
-    def test_comparison_is_isolated(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            build(Path(tmp))
-            html = (Path(tmp) / "index.html").read_text(encoding="utf-8")
-            self.assertIn("/galaxy/dark-compact.svg", html)
-            self.assertIn("/pacman/calendar-dark-compact.svg", html)
-            self.assertNotIn(
-                "/galaxy/", (ROOT / "README.md").read_text(encoding="utf-8")
-            )
-            self.assertEqual(
-                (Path(tmp) / "assets/hero/terminal.svg").read_bytes(),
-                (ROOT / "assets/hero/terminal.svg").read_bytes(),
-            )
+    def test_original_galaxy_is_not_the_profile_view(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("/galaxy/dark", readme)
+        self.assertNotIn("/galaxy/light", readme)
+        self.assertIn("/galaxy/timeline-", readme)
 
 
 if __name__ == "__main__":

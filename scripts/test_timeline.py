@@ -1,0 +1,83 @@
+"""Check the timeline against the profile's actual bundled snapshot."""
+
+import json
+from datetime import date, timedelta
+import unittest
+from xml.etree import ElementTree as ET
+
+from svg import ROOT
+from timeline import VARIANTS, dates, layout, month_groups, stellar_size, timeline
+
+
+class TimelineTests(unittest.TestCase):
+    def setUp(self):
+        self.raw = (ROOT / "data/profile.json").read_bytes()
+        self.data = json.loads(self.raw)
+
+    def test_all_dates_and_variants(self):
+        entries = dates(self.data)
+        self.assertEqual(len(entries), 365)
+        self.assertEqual(entries[-1][0].isoformat(), self.data["through"])
+        readme = (ROOT / "README.md").read_text(encoding="utf8")
+        self.assertNotIn("/pacman/", readme)
+        self.assertNotIn("/preview/", readme)
+        self.assertEqual(len(VARIANTS), 4)
+        for name, (light, compact) in VARIANTS.items():
+            with self.subTest(name=name):
+                self.assertIn("/galaxy/" + name.removeprefix("galaxy-"), readme)
+                image = timeline(self.raw, light, compact)
+                self.assertIs(image, timeline(self.raw, light, compact))
+                xml = ET.fromstring(image)
+                self.assertNotIn(b"<script", image)
+                self.assertIn(b"prefers-reduced-motion", image)
+                for node in xml.iter():
+                    self.assertTrue(
+                        node.get("href", "#").startswith(
+                            ("#", "data:image/webp;base64,")
+                        )
+                    )
+                record = json.loads(xml.find("{*}metadata").text)
+                self.assertEqual(record, {key: self.data[key] for key in record})
+                self.assertEqual(record["daily_counts"], self.data["daily_counts"])
+                active = xml.findall(".//*[@data-date]")
+                self.assertEqual(
+                    [
+                        (node.get("data-date"), int(node.get("data-count")))
+                        for node in active
+                    ],
+                    [(str(d), n) for d, n in entries if n],
+                )
+                points = layout(compact)
+                self.assertEqual(len(set(points.xy)), 365)
+                self.assertEqual(sorted(set(points.times)), points.times)
+                dim = xml.find(".//*[@id='quiet']")
+                self.assertEqual(
+                    (dim.get("d").count("M") if dim is not None else 0) + len(active),
+                    365,
+                )
+                labels = [n.text for n in xml.iter("{http://www.w3.org/2000/svg}text")]
+                self.assertIn("active day", labels[-1])
+                self.assertIn("Larger stars = more contributions", labels[-1])
+                self.assertNotIn("Start", labels)
+                self.assertEqual(
+                    "Today" in labels, self.data["through"] == self.data["as_of_date"]
+                )
+                self.assertEqual(len(month_groups(d for d, n in entries)), 12)
+
+    def test_marker_and_scale(self):
+        stale = dict(self.data)
+        stale["as_of_date"] = str(
+            date.fromisoformat(stale["through"]) + timedelta(days=1)
+        )
+        self.assertNotIn(b">Today<", timeline(json.dumps(stale).encode(), False, True))
+        self.assertTrue(
+            all(stellar_size(n) < stellar_size(n + 1) for n in range(1, 500))
+        )
+        with self.assertRaises(ValueError):
+            timeline(
+                json.dumps(dict(self.data, daily_counts=[])).encode(), False, False
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

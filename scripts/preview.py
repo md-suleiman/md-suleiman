@@ -2,6 +2,7 @@
 
 from snapshot import SERVICE
 from svg import ROOT, write_asset
+from timeline import VARIANTS, timeline
 
 SHELL = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,8 +44,13 @@ picker.addEventListener('change', () => {
 def preview():
     readme = (ROOT / "README.md").read_text(encoding="utf8").rstrip()
     # Keep the local file preview usable with no network connection.
+    readme = readme.replace(SERVICE + "/galaxy/", "preview/galaxy/")
     return SHELL.replace("__README__", readme.replace(SERVICE + "/", "assets/"))
 
 
 if __name__ == "__main__":
+    snapshot = (ROOT / "data/profile.json").read_bytes()
+    for name, args in VARIANTS.items():
+        dest = "preview/galaxy/" + name.removeprefix("galaxy-")
+        write_asset(dest, timeline(snapshot, *args).decode())
     write_asset("preview/index.html", preview())

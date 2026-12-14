@@ -9,6 +9,7 @@ from preview import preview
 from refresh import render
 from snapshot import SERVICE
 from svg import ROOT
+from timeline import VARIANTS, timeline
 
 
 class Readme(HTMLParser):
@@ -29,8 +30,11 @@ class Readme(HTMLParser):
             self.details += 1
         if tag in {"source", "img"}:
             key = "srcset" if tag == "source" else "src"
-            local = a[key].replace(SERVICE + "/", "assets/")
-            assert (ROOT / local).is_file(), a[key]
+            if a[key].startswith(SERVICE + "/galaxy/"):
+                assert "galaxy-" + a[key].split("/")[-1] in VARIANTS
+            else:
+                local = a[key].replace(SERVICE + "/", "assets/")
+                assert (ROOT / local).is_file(), a[key]
             self.sources.append(a[key])
         if tag == "img":
             assert a["alt"].strip()
@@ -50,7 +54,11 @@ def check():
     data = json.loads((ROOT / "data/profile.json").read_text())
     for name, contents in render(data).items():
         assert (ROOT / name).read_bytes() == contents.encode(), "Stale generated file: " + name
-    assert (ROOT / "preview/index.html").read_text(encoding="utf8") == preview()
+    offline = preview()
+    assert SERVICE not in offline and "/pacman/" not in offline
+    for name, args in VARIANTS.items():
+        assert "preview/galaxy/" + name.removeprefix("galaxy-") in offline
+        ET.fromstring(timeline((ROOT / "data/profile.json").read_bytes(), *args))
     assets = list((ROOT / "assets").rglob("*.svg"))
     for file in assets:
         xml = ET.fromstring(file.read_bytes())
