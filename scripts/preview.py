@@ -1,5 +1,6 @@
 """Build a self-contained preview shell around the exact README body."""
 
+from snapshot import SERVICE
 from svg import ROOT, write_asset
 
 SHELL = """<!doctype html>
@@ -40,7 +41,9 @@ picker.addEventListener('change', () => {
 
 
 def preview():
-    return SHELL.replace("__README__", (ROOT / "README.md").read_text(encoding="utf8").rstrip())
+    readme = (ROOT / "README.md").read_text(encoding="utf8").rstrip()
+    # Keep the local file preview usable with no network connection.
+    return SHELL.replace("__README__", readme.replace(SERVICE + "/", "assets/"))
 
 
 if __name__ == "__main__":

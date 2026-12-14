@@ -1,0 +1,28 @@
+name: Refresh MIDNIGHT snapshot
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: midnight-snapshot
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.repository == 'md-suleiman/md-suleiman' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Collect and send the public snapshot
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/snapshot.py

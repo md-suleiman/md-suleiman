@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 
 from preview import preview
 from refresh import render
+from snapshot import SERVICE
 from svg import ROOT
 
 
@@ -28,7 +29,8 @@ class Readme(HTMLParser):
             self.details += 1
         if tag in {"source", "img"}:
             key = "srcset" if tag == "source" else "src"
-            assert (ROOT / a[key]).is_file(), a[key]
+            local = a[key].replace(SERVICE + "/", "assets/")
+            assert (ROOT / local).is_file(), a[key]
             self.sources.append(a[key])
         if tag == "img":
             assert a["alt"].strip()

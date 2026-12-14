@@ -1,0 +1,14 @@
+{
+  "regions": ["iad1"],
+  "functions": {
+    "api/profile.py": {
+      "includeFiles": "{data/profile.json,scripts/*.py}",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/stats/:name", "destination": "/api/profile?file=:name" },
+    { "source": "/pacman/:name", "destination": "/api/profile?file=:name" },
+    { "source": "/profile.json", "destination": "/api/profile?file=profile.json" }
+  ]
+}

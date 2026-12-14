@@ -26,15 +26,15 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 600px)" srcset="assets/stats/overview-compact.svg">
-    <img src="assets/stats/overview.svg" width="100%" alt="Public stars, commits over 365 days, authored pull requests and issues, repository count, and languages by source bytes. Exact data in data/profile.json.">
+    <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.vercel.app/stats/overview-compact.svg">
+    <img src="https://midnight-md-suleiman.vercel.app/stats/overview.svg" width="100%" alt="Public stars, commits over 365 days, authored pull requests and issues, repository count, and languages by source bytes.">
   </picture>
 </p>
 
 <p align="center">
   <picture>
-    <source media="(max-width: 600px)" srcset="assets/stats/streak-compact.svg">
-    <img src="assets/stats/streak.svg" width="100%" alt="Contributions and consecutive-day streaks over the latest 365 reported UTC dates.">
+    <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.vercel.app/stats/streak-compact.svg">
+    <img src="https://midnight-md-suleiman.vercel.app/stats/streak.svg" width="100%" alt="Contributions and consecutive-day streaks over the latest 365 reported UTC dates.">
   </picture>
 </p>
 
@@ -42,10 +42,10 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/pacman/calendar-dark-compact.svg">
-    <source media="(max-width: 600px)" srcset="assets/pacman/calendar-light-compact.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/pacman/calendar-dark.svg">
-    <img src="assets/pacman/calendar-light.svg" width="100%" alt="Pac-Man eats pellets on active dates in Suleiman's contribution calendar, followed by two ghosts. Blue intensity shows daily activity.">
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.vercel.app/pacman/calendar-dark-compact.svg">
+    <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.vercel.app/pacman/calendar-light-compact.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.vercel.app/pacman/calendar-dark.svg">
+    <img src="https://midnight-md-suleiman.vercel.app/pacman/calendar-light.svg" width="100%" alt="Pac-Man eats pellets on active dates in Suleiman's contribution calendar, followed by two ghosts. Blue intensity shows daily activity.">
   </picture>
 </p>
 
