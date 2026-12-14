@@ -33,11 +33,17 @@ The scheduled collector and backup both use the same signed-out GitHub profile c
 
 ## Galactic timeline
 
-Read the months clockwise from the centre. Each bright star on the spiral is one active UTC date. Size scales logarithmically and the core brightens with activity. The faint track contains the inactive dates. The pulse appears only if the snapshot includes the open day. The oldest partial month can repeat the current month, so only the later occurrence gets a label. Both portions count toward the full 365 days.
+Read the months clockwise from the centre. Each bright star on the spiral is one active calendar date. Size scales logarithmically and the core brightens with activity. The faint track contains the inactive dates. The pulse appears only if the snapshot includes the open day. The oldest partial month can repeat the current month, so only the later occurrence gets a label. Both portions count toward GitHub’s public date range.
 
 The service renders [the desktop image](https://midnight-md-suleiman.vercel.app/galaxy/timeline-dark.svg) and its other theme and size variants on demand from the same serialized snapshot as the cards. The existing `/galaxy/` route and cache are shared. No separate storage writes or timers are needed. The background uses the original textures in `artwork/galaxy/`. Its dust and tiny points are decorative.
 
 For emergency restoration, copy only section 03 of `README.md` from commit `60a4fb0` into a new commit. The original `scripts/arcade.py`, checked-in graphics and `/pacman/calendar-*.svg` endpoints remain available. The previous comparison page is retired.
+
+## Hidden contribution arcade
+
+Open [the arcade](https://midnight-md-suleiman.vercel.app/arcade/) from the expanded hidden.exe section. One request for `/profile.json` initializes the board. Each active date holds one pellet worth its actual contribution count. Clear every pellet to earn the calendar total. The gold pilot and two ghosts can travel through empty days. Narrow screens fold the calendar into two strips. Steer with arrows, WASD, swipes or the direction pad. Space pauses and R restarts.
+
+Gameplay runs locally, including restarts. Sound starts muted. Only the best score is saved in browser storage. To hide the game, remove the link and its line break inside `README.md` and adjust the link assertions in `scripts/check.py`. To retire it completely, also remove `public/arcade/` and `scripts/test_arcade.mjs` and redeploy the same project. No collector, timeline or schedule changes are needed.
 
 ## Resource estimate
 
@@ -61,6 +67,7 @@ python -B scripts/test_service.py      # Check identity, caching, failover and w
 python -B scripts/test_galaxy.py       # Check the original Galaxy renderer
 python -B scripts/test_timeline.py     # Verify the timeline against the bundled year
 python -B scripts/check.py             # Verify assets, links, snapshot and preview
+node scripts/test_arcade.mjs           # Test the game against the bundled snapshot
 ```
 
 Edit the timing and scene in `scripts/hero.py`. If the design changes, refresh `assets/hero/terminal-still.png` with a native-size 960 × 384 browser capture of the desktop SVG during the first phrase’s hold. The PNG is the hero fallback for clients without responsive picture support.

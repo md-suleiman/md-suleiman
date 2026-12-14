@@ -49,13 +49,15 @@ def check():
         "https://linkedin.com/in/mdsuleiman",
         "https://instagram.com/mdsuleiman_",
         "mailto:mdsuleiman.msm@gmail.com",
+        SERVICE + "/arcade/",
     ]
     assert readme.details == 1 and readme.images[-1] == "assets/footer/signature-light.svg"
     data = json.loads((ROOT / "data/profile.json").read_text())
     for name, contents in render(data).items():
         assert (ROOT / name).read_bytes() == contents.encode(), "Stale generated file: " + name
     offline = preview()
-    assert SERVICE not in offline and "/pacman/" not in offline
+    assert offline.count(SERVICE) == 1 and SERVICE + "/arcade/" in offline
+    assert "/pacman/" not in offline
     for name, args in VARIANTS.items():
         assert "preview/galaxy/" + name.removeprefix("galaxy-") in offline
         ET.fromstring(timeline((ROOT / "data/profile.json").read_bytes(), *args))
@@ -78,7 +80,7 @@ def check():
                 refs.update(re.findall(r"url\(#([^)]+)\)", value))
         assert refs <= ids, (file, refs - ids)
     print(
-        f"OK · {len(assets)} SVGs · {len(readme.sources)} README image paths · four contact targets · deterministic data art and preview"
+        f"OK · {len(assets)} SVGs · {len(readme.sources)} README image paths · four contact targets · arcade link · deterministic data art and preview"
     )
 
 

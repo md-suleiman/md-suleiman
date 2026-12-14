@@ -45,7 +45,9 @@ def preview():
     readme = (ROOT / "README.md").read_text(encoding="utf8").rstrip()
     # Keep the local file preview usable with no network connection.
     readme = readme.replace(SERVICE + "/galaxy/", "preview/galaxy/")
-    return SHELL.replace("__README__", readme.replace(SERVICE + "/", "assets/"))
+    for attr in ("src", "srcset"):
+        readme = readme.replace(f'{attr}="{SERVICE}/', f'{attr}="assets/')
+    return SHELL.replace("__README__", readme)
 
 
 if __name__ == "__main__":

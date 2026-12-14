@@ -54,7 +54,8 @@
   <p align="center">
     <img src="assets/easter-egg/invader.svg" width="55" alt="A small blue pixel-art space invader"><br>
     <strong><samp>ACCESS GRANTED.</samp></strong><br>
-    <samp>Achievement unlocked: curiosity.</samp>
+    <samp>Achievement unlocked: curiosity.</samp><br>
+    <a href="https://midnight-md-suleiman.vercel.app/arcade/"><samp>▶ Play contribution arcade</samp></a>
   </p>
 </details>
 
