@@ -1,8 +1,8 @@
 {
   "user": "md-suleiman",
-  "from": "2025-12-14",
-  "through": "2026-12-13",
-  "as_of_date": "2026-12-13",
+  "from": "2025-12-15",
+  "through": "2026-12-14",
+  "as_of_date": "2026-12-14",
   "stars": 0,
   "repositories": 15,
   "commits": 219,
@@ -19,7 +19,6 @@
     "Shell": 594
   },
   "daily_counts": [
-    0,
     0,
     0,
     0,
@@ -383,6 +382,7 @@
     3,
     19,
     2,
-    3
+    3,
+    0
   ]
 }
