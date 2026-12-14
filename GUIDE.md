@@ -37,6 +37,22 @@ One square represents one date, with Sunday at the top. Blues map to 0, 1, 2–3
 
 The existing Pac-Man contribution generator was reviewed during design. This implementation uses its own SVG renderer so the same checked snapshot drives both the streak and the arcade, with no runtime dependency on another service. [Existing generator](https://github.com/abozanona/pacman-contribution-graph)
 
+## Galaxy preview
+
+[Compare the two animations](https://midnight-md-suleiman.vercel.app/preview/#galaxy) inside the profile layout. The README still uses the arcade. The comparison controls live only on the preview page.
+
+The service draws the Galaxy on demand from the exact same serialized snapshot it serves at `/profile.json`. The desktop and phone views share 365 positions in an inclined disk. Each calendar date takes its ordinal modulo 365, so rolling the window forward preserves every surviving date’s position. Rings mark zero activity. Four-point stars scale logarithmically with contributions. Thin paths join nearby consecutive active dates. The pulse appears only when the snapshot includes the open UTC date. Tiny background points, clouds and the galactic core are decorative.
+
+The two WebP textures in `artwork/galaxy/` were synthesized offline. To redraw the dust, run `python -B scripts/build_dust.py` in a separate environment with NumPy, SciPy and Pillow. The service embeds those files directly in the SVG and needs none of these libraries. The four rendered variants are cached in memory. They require no separate collector, storage writes or scheduled runs.
+
+To include the comparison when deploying, run `python -B scripts/galaxy_preview.py public/preview` from the root of a clean deployment copy before uploading it. That command copies the original static images and generates the comparison HTML. Leave the generated preview out of Git. Keep `artwork/galaxy/` in the function bundle. For local inspection, `python -B scripts/galaxy.py data/profile.json preview/galaxy` renders four standalone SVGs from the offline snapshot.
+
+## Resource estimate
+
+Over 30 days, 1,440 primary submissions and 720 hourly backup checks amount to 2,160 function calls if every scheduled check runs once. Only the 720 backups use Vercel Schedules. The normal paths each read one private record. A full standby collection reads again before publication. The private Blob has a 15-minute cache lifetime and the function shares one in-memory render per five-minute interval. Image traffic, cache misses, retries and manual runs are additional. The [Hobby allowances](https://vercel.com/docs/plans/hobby) are shared across the account.
+
+Only changed snapshots cause writes. One to five changed collections per day would mean 30 to 150 writes per 30 days. Even if the first 24 writes happened at the start of each day, the 45-minute minimum interval thereafter allows at most 55 writes per UTC day with serialized updates. The theoretical maximum in 31 such days is 1,705. The [Blob limits](https://vercel.com/docs/vercel-blob/usage-and-pricing) also include operations from other stores and management tools.
+
 ## Local commands
 
 Run from the repository root with Python 3.12 or later. On systems using `python3`, substitute that executable.
@@ -50,6 +66,7 @@ python -B scripts/preview.py           # Sync the offline preview after a README
 python -B scripts/test_refresh.py      # Exercise calendar, route and failure cases
 python -m pip install -r requirements.txt  # In a virtual environment for service tests
 python -B scripts/test_service.py      # Check identity, caching, failover and write limits
+python -B scripts/test_galaxy.py       # Check real dates, stable positions and preview isolation
 python -B scripts/check.py             # Verify assets, links, snapshot and preview
 ```
 

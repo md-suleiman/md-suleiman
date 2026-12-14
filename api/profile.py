@@ -20,6 +20,7 @@ from vercel.blob.errors import BlobNotFoundError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from galaxy import VARIANTS, galaxy  # noqa: E402
 from github_data import api, collect  # noqa: E402
 from refresh import SNAPSHOT, render, validate  # noqa: E402
 
@@ -193,11 +194,15 @@ class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
         filename = parse_qs(url.query).get("file", [Path(url.path).name])[0]
-        if filename not in BASE_FILES:
+        if filename not in BASE_FILES and filename not in VARIANTS:
             self.send_error(404)
             return
         files, version, origin, ttl = current(int(time.time()))
-        body = files[filename]
+        # The optional preview incurs no Galaxy rendering on normal profile requests.
+        if filename in VARIANTS:
+            body = galaxy(files["profile.json"], *VARIANTS[filename])
+        else:
+            body = files[filename]
         content_type = "application/json" if filename == "profile.json" else "image/svg+xml"
         self.send_response(200)
         self.send_header("Content-Type", content_type + "; charset=utf-8")

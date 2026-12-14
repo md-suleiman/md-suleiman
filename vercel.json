@@ -2,7 +2,7 @@
   "regions": ["iad1"],
   "functions": {
     "api/profile.py": {
-      "includeFiles": "{data/profile.json,scripts/*.py}",
+      "includeFiles": "{data/profile.json,scripts/*.py,artwork/galaxy/*.webp}",
       "maxDuration": 90
     }
   },
@@ -17,6 +17,7 @@
     { "source": "/", "destination": "/api/profile?file=profile.json" },
     { "source": "/stats/:name", "destination": "/api/profile?file=:name" },
     { "source": "/pacman/:name", "destination": "/api/profile?file=:name" },
+    { "source": "/galaxy/:name", "destination": "/api/profile?file=galaxy-:name" },
     { "source": "/profile.json", "destination": "/api/profile?file=profile.json" }
   ]
 }
