@@ -2,18 +2,19 @@
 
 Open [the visual preview](preview/index.html) in a browser. It loads the checked-in artwork directly from disk. Its theme picker switches the preview between light and dark. Resize the browser to see the phone composition. The root [README](README.md) is the GitHub profile.
 
-## First publication
+## Live profile
 
-1. When ready to publish, sign in as `md-suleiman` and check for an existing repository named `md-suleiman`. If one exists, bring its current contents into a local checkout and merge this bundle there. Preserve its history and unrelated files.
-2. For a new repository, create an empty **public** repository named exactly `md-suleiman`. Place this folder’s **contents** at the repository root, including `.github/`, `.gitattributes`, the assets, data, scripts, preview and licenses. Commit the initial profile on the default branch with your own Git identity. The local folder is prepared on `main`. A ZIP extraction can be copied into a fresh clone.
-3. After the approved initial push, open **Actions → Refresh MIDNIGHT → Run workflow** on the default branch. The workflow uses GitHub’s built-in `GITHUB_TOKEN`. It declares repository contents write access for the generated-asset commit. There are no personal tokens, custom secrets or package installations to configure. Repository or organization policies must permit Actions to write to the default branch.
-4. Check the workflow result, then open the profile at desktop and phone widths. Check the hero’s loop, the arcade, the theme-specific footer and the expandable `hidden.exe`. The profile becomes available at the account overview when GitHub recognizes the public profile repository. [GitHub profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme) · [Suleiman’s profile](https://github.com/md-suleiman)
+[Suleiman’s profile](https://github.com/md-suleiman) loads its statistics, streak and arcade from the separate `midnight-md-suleiman` Vercel project. [Inspect the public data](https://midnight-md-suleiman.vercel.app/profile.json) or [run the collector manually](https://github.com/md-suleiman/md-suleiman/actions/workflows/snapshot.yml) on `main`. The checked-in snapshot and SVGs support offline previews and recovery. Routine refreshes never change files in Git.
 
 ## Refresh schedule and data definitions
 
-The workflow is scheduled every **15 minutes**, at minutes **07, 22, 37 and 52** of each UTC hour. Manual dispatch is also available. One run collects and validates all metrics before publishing the snapshot, statistics cards and arcade together. Only a data or graphic change produces a commit, attributed to `github-actions[bot]`. Pushes do not trigger the workflow. A rolling date range can change even on a day with zero contributions.
+The collector runs at minutes **07, 22, 37 and 52** of every UTC hour. It uses GitHub’s temporary read-only repository token to fetch public data. The service checks a short-lived GitHub OIDC token bound to the exact payload, workflow, repository ID and branch. No personal access token is needed. The `id-token: write` permission lets the job request that identity. It has no access to write repository contents.
 
-Each run requests cache revalidation and batches language queries for up to 50 repositories at once. The last successful snapshot stays visible through temporary failures. GitHub’s search index, contribution processing, image caches and Actions queue can introduce display delays. [GitHub schedule behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+Vercel validates all eight SVGs before saving changed data to one private Blob. Each response carries the same `X-Midnight-Snapshot` identifier for a given revision. The cards switch together at a five-minute boundary after allowing at least a minute for storage propagation. GitHub’s search index, scheduler and image proxy can add delays. API errors and incomplete responses leave the last successful snapshot intact. During a storage outage the service reuses its last render, or the bundled snapshot on a cold start.
+
+An hourly [Vercel schedule](https://vercel.com/docs/schedules) checks the snapshot at minute 33. If two hours have passed since the last change, it checks public GitHub data independently. This covers [GitHub disabling schedules after inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Both paths skip unchanged writes. After 24 updates in a UTC day the minimum write interval becomes 45 minutes for the rest of that day. This leaves room within the [Hobby Blob allowance](https://vercel.com/docs/vercel-blob/usage-and-pricing). Storage, function and CDN usage still depend on traffic.
+
+Production uses the private `midnight-profile-snapshots` store and a sensitive `CRON_SECRET` for the backup schedule. Keep Blob credentials and the schedule secret in Vercel’s production environment. For renderer changes, run the tests below and deploy to the existing `midnight-md-suleiman` project through the Vercel CLI. Use the repository root with `public/` as the static directory. Verify the project link before running `vercel deploy --prod`. Data refreshes need no redeployment.
 
 | Display | Source and scope |
 | --- | --- |
@@ -26,9 +27,9 @@ Each run requests cache revalidation and batches language queries for up to 50 r
 | Current streak | Consecutive active dates through today UTC. If today has a reported zero, yesterday’s run is retained until UTC midnight. A completed day with zero contributions breaks the run. |
 | Longest streak | Largest uninterrupted sequence of nonzero dates **within the displayed window**. A run crossing the start boundary is counted from the first displayed date. |
 
-The date range on the streak and arcade cards applies to commits and contributions. Repository inventory, stars, languages and all-time search totals reflect the time of collection. Counts can differ from third-party widgets with other scopes. The [public snapshot](data/profile.json) includes the language bytes and daily counts, ordered from `from` through `through`.
+The date range on the streak and arcade cards applies to commits and contributions. Repository inventory, stars, languages and all-time search totals reflect the time of collection. Counts can differ from third-party widgets with other scopes. The [public snapshot](https://midnight-md-suleiman.vercel.app/profile.json) includes the language bytes and daily counts, ordered from `from` through `through`.
 
-The scheduled collector uses GitHub’s REST API and GraphQL contribution calendar. Local collection without a token uses GitHub’s public calendar pages and reads exact counts from date-linked tooltips. If GitHub omits today, both graphics use the 365 reported dates ending yesterday. The snapshot records the refresh date in `as_of_date` so offline rendering preserves the same interpretation. Missing completed dates, unexpected tooltip text, incomplete search results and API errors abort the refresh. Transient failures receive bounded retries. A longer rate-limit reset leaves the last successful snapshot in place. [REST search](https://docs.github.com/en/rest/search/search) · [GraphQL contribution calendar](https://docs.github.com/en/graphql/reference/users#contributioncalendar)
+The scheduled collector uses GitHub’s REST API and GraphQL contribution calendar. The Vercel backup and local collection without a token use GitHub’s public calendar pages and read exact counts from date-linked tooltips. If GitHub omits today, both graphics use the 365 reported dates ending yesterday. The snapshot records the refresh date in `as_of_date` so offline rendering preserves the same interpretation. Missing completed dates, unexpected tooltip text, incomplete search results and API errors abort the refresh. Transient failures receive bounded retries. A longer rate-limit reset leaves the last successful snapshot in place. [REST search](https://docs.github.com/en/rest/search/search) · [GraphQL contribution calendar](https://docs.github.com/en/graphql/reference/users#contributioncalendar)
 
 ## Arcade
 
@@ -47,12 +48,14 @@ python -B scripts/hero.py              # Rebuild both animated hero sizes
 python -B scripts/identity.py          # Rebuild the dock, links, invader and signature
 python -B scripts/preview.py           # Sync the offline preview after a README edit
 python -B scripts/test_refresh.py      # Exercise calendar, route and failure cases
+python -m pip install -r requirements.txt  # In a virtual environment for service tests
+python -B scripts/test_service.py      # Check identity, caching, failover and write limits
 python -B scripts/check.py             # Verify assets, links, snapshot and preview
 ```
 
 Edit the timing and scene in `scripts/hero.py`. If the design changes, refresh `assets/hero/terminal-still.png` with a native-size 960 × 384 browser capture of the desktop SVG during the first phrase’s hold. The PNG is the hero fallback for clients without responsive picture support.
 
-The live refresh stages and validates all graphics before replacing them. The workflow commits only after the integrity check passes. If a refresh fails, inspect its log and retry with **Run workflow** after GitHub recovers. If a push is rejected because the branch advanced, rerun the workflow against the new head.
+For a failed collection, inspect the Actions log and retry with **Run workflow** after GitHub recovers. For stale artwork, compare the live snapshot to the `X-Midnight-Snapshot` response header on each SVG, then check the Vercel function logs and backup execution history.
 
 ## Stack evidence
 

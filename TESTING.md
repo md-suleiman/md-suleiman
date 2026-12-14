@@ -1,5 +1,15 @@
 # MIDNIGHT verification
 
+## Live service verification
+
+The [production profile](https://github.com/md-suleiman) was checked in Chromium at 1280 and 390 pixels in both themes. All eight responsive SVGs matched the original renderer byte for byte for the same input. GitHub’s image proxy served the expected graphics, Pac-Man moved in each configuration and the profile fit without horizontal overflow.
+
+The [first read-only collection](https://github.com/md-suleiman/md-suleiman/actions/runs/49359512076) succeeded. All 365 daily counts, including the open UTC date, matched GitHub’s public calendar. The service rejected an unauthenticated upload. After these checks the legacy commit workflow was disabled. The independent Vercel backup schedule also completed a scheduled check.
+
+Twelve collector tests and four service tests cover the date boundaries, retry behavior, shared snapshot activation, last successful render, workflow identity, backup collection and write budget. [Maintenance guide](GUIDE.md)
+
+## Original local checks before migration
+
 Verified locally on 11 December 2026, India time. The delivered snapshot covers **10 December 2025 through 9 December 2026**, the latest 365 complete UTC dates at collection. GitHub supplied **214 contributions**, **202 indexed public commits**, a **0-day current streak** and a **5-day longest streak**. Public repository metadata changed during the build. A successful second fetch picked up the new inventory of **14 public repositories** and regenerated the affected language and activity cards.
 
 | Check | Result |
@@ -16,9 +26,3 @@ Verified locally on 11 December 2026, India time. The delivered snapshot covers 
 | Workflow | Checksum-verified actionlint v1.7.12 passed. The only external action resolves to GitHub’s verified checkout v6.0.3 commit. The workflow runs on schedule or manual dispatch, stages generated paths, skips an empty diff and performs a normal push. |
 | Failure and repeatability | Eight standard-library regression tests passed, including missing dates, failed searches, streak boundaries, closed routes, partial-write rollback, rate limits and unchanged-file timestamps. A later live request reached the anonymous GitHub rate limit. The previously generated snapshot and graphics passed integrity checks afterward. |
 | Source integrity | Python 3.12 and 3.14 checked the bundle. All 43 SVGs parsed successfully. Embedded vector references resolved, every README image target existed, and all ten Python source files passed lint. |
-
-## Publication checks still pending
-
-The public profile-repository lookup returned 404, and the final public inventory contained no `md-suleiman/md-suleiman` entry. This delivery is local. A hosted profile view and a live GitHub-hosted Actions run will be available after approved publication. The GraphQL request/response path was exercised offline with the real calendar snapshot. Live collection here used GitHub’s public calendar pages.
-
-GitHub’s image proxy, caches and mobile apps can affect when refreshed art appears and how animations play. The first manual workflow run and the published profile are the final integration checks. [Setup and maintenance](GUIDE.md)

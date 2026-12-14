@@ -1,7 +1,9 @@
 """Render the MIDNIGHT profile from a single validated, persistent GitHub snapshot."""
 
 import hashlib
+import hmac
 import json
+import os
 import sys
 import threading
 import time
@@ -16,6 +18,7 @@ from vercel.blob.errors import BlobNotFoundError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from github_data import collect  # noqa: E402
 from refresh import SNAPSHOT, render, validate  # noqa: E402
 
 ISSUER = "https://token.actions.githubusercontent.com"
@@ -23,6 +26,7 @@ KEYS = jwt.PyJWKClient(ISSUER + "/.well-known/jwks", timeout=6)
 WORKFLOW = "md-suleiman/md-suleiman/.github/workflows/snapshot.yml@refs/heads/main"
 STORE_KEY = "profile.json"
 SLOT_SECONDS = 300
+PROPAGATION_SECONDS = 60
 LOCK = threading.Lock()
 
 
@@ -114,10 +118,13 @@ def publish(data, issued_at, now):
         previous = data
         if old:
             previous = old["snapshot"] if now >= old["switch_at"] else old["previous"]
+        # Allow Blob to invalidate the old object in every region before the
+        # first shared cache boundary at which any image can show new data.
+        switch_at = ((now + PROPAGATION_SECONDS) // SLOT_SECONDS + 1) * SLOT_SECONDS
         record = {
             "snapshot": data,
             "previous": previous,
-            "switch_at": (now // SLOT_SECONDS + 1) * SLOT_SECONDS if old else now,
+            "switch_at": switch_at if old else now,
             "saved_at": now,
             "issued_at": issued_at,
             "writes": writes + 1,
@@ -128,10 +135,22 @@ def publish(data, issued_at, now):
             access="private",
             content_type="application/json",
             allow_overwrite=bool(old),
-            cache_control_max_age=60,
+            cache_control_max_age=900,
         )
         expires = 0
         return "published"
+
+
+def standby(now):
+    # GitHub can suspend cron runs on inactive public repositories. The independent
+    # Vercel schedule uses the collector's public REST/HTML path only after a gap.
+    try:
+        previous = stored()
+    except BlobNotFoundError:
+        previous = None
+    if previous and now - previous["saved_at"] < 2 * 3600:
+        return "recent snapshot"
+    return publish(collect(), now, int(time.time()))
 
 
 class handler(BaseHTTPRequestHandler):
@@ -168,13 +187,17 @@ class handler(BaseHTTPRequestHandler):
             self.send_error(401)
             return
         try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= 65536:
-                self.send_error(413)
-                return
-            body = self.rfile.read(length)
-            issued_at = authorize(auth[7:], body)
-            result = publish(json.loads(body), issued_at, int(time.time()))
+            secret = os.environ.get("CRON_SECRET")
+            if secret and hmac.compare_digest(auth[7:], secret):
+                result = standby(int(time.time()))
+            else:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 65536:
+                    self.send_error(413)
+                    return
+                body = self.rfile.read(length)
+                issued_at = authorize(auth[7:], body)
+                result = publish(json.loads(body), issued_at, int(time.time()))
         except (PermissionError, jwt.PyJWTError):
             self.send_error(403)
             return

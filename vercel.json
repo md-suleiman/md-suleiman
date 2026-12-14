@@ -3,10 +3,18 @@
   "functions": {
     "api/profile.py": {
       "includeFiles": "{data/profile.json,scripts/*.py}",
-      "maxDuration": 30
+      "maxDuration": 90
+    }
+  },
+  "schedules": {
+    "profile-backup": {
+      "schedule": "33 * * * *",
+      "path": "/api/profile",
+      "requestMethod": "POST"
     }
   },
   "rewrites": [
+    { "source": "/", "destination": "/api/profile?file=profile.json" },
     { "source": "/stats/:name", "destination": "/api/profile?file=:name" },
     { "source": "/pacman/:name", "destination": "/api/profile?file=:name" },
     { "source": "/profile.json", "destination": "/api/profile?file=profile.json" }

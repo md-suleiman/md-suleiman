@@ -27,6 +27,7 @@ class ServiceTests(unittest.TestCase):
     def write(self, path, body, **options):
         self.assertEqual(path, "profile.json")
         self.assertEqual(options["access"], "private")
+        self.assertEqual(options["cache_control_max_age"], 900)
         self.record = json.loads(body)
 
     def test_switch_as_one_snapshot_and_serve_stale_on_error(self):
@@ -38,8 +39,11 @@ class ServiceTests(unittest.TestCase):
             updated = {**original, "commits": original["commits"] + 1}
             self.assertEqual(profile.publish(original, 1, self.now), "published")
             self.assertEqual(profile.publish(original, 2, self.now + 1), "unchanged")
-            self.assertEqual(profile.publish(updated, 3, self.now + 2), "published")
+            near_boundary = self.now + profile.SLOT_SECONDS - 2
+            self.assertEqual(profile.publish(updated, 3, near_boundary), "published")
             boundary = self.record["switch_at"]
+            self.assertGreaterEqual(boundary - near_boundary, profile.PROPAGATION_SECONDS)
+            self.assertEqual(boundary % profile.SLOT_SECONDS, 0)
             self.assertEqual(profile.current(boundary - 1)[0], profile.compiled(original)[0])
             self.assertEqual(profile.current(boundary)[0], profile.compiled(updated)[0])
             with patch.object(profile, "stored", side_effect=TimeoutError):
@@ -78,6 +82,20 @@ class ServiceTests(unittest.TestCase):
                 decode.return_value = {**valid, **change}
                 with self.assertRaises(PermissionError):
                     profile.authorize("test", b"sample")
+
+    def test_backup_checks_age_and_recovers_after_a_gap(self):
+        with (
+            patch.object(profile, "stored", self.read),
+            patch.object(profile.blob, "put_blob", self.write),
+            patch.object(profile, "collect") as collect,
+        ):
+            profile.publish(profile.seed, self.now, self.now)
+            self.assertEqual(profile.standby(self.now + 3600), "recent snapshot")
+            collect.assert_not_called()
+            collect.return_value = {**profile.seed, "commits": profile.seed["commits"] + 1}
+            with patch.object(profile.time, "time", return_value=self.now + 7200):
+                self.assertEqual(profile.standby(self.now + 7200), "published")
+            self.assertEqual(self.record["snapshot"], collect.return_value)
 
     def test_hobby_write_budget(self):
         with (
