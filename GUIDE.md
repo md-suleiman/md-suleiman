@@ -20,7 +20,7 @@ A conditional lease in site-scoped, strongly consistent Netlify Blobs prevents o
 | --- | --- |
 | Stars earned | Sum of current stargazer counts across all public repositories owned by the account. |
 | Public repositories | All public repositories owned by the account, including forks. Paginated in batches of 100. |
-| Total commits | GitHub commit-search total for the account as author in public repositories, filtered by author date. The window uses the public calendar’s actual first and last reported dates. GitHub searches indexed default branches. |
+| Public commits | GitHub commit-search total for the account as author in public repositories, filtered by author date. The window uses the public calendar’s actual first and last reported dates. GitHub searches indexed default branches. |
 | Pull requests and issues | All-time public GitHub search counts for authored PRs and authored issues, counted separately. |
 | Most-used languages | Sum of GitHub Linguist bytes per language across owned, public, non-fork repositories. The profile repository is excluded so its generated artwork does not influence the chart. Percentages use the byte totals before rounding. With more than six languages, the five largest appear individually and the rest are combined as “Other”. |
 | Total contributions | Sum of GitHub’s daily contribution counts over the same public dates. The calendar can include activity types beyond commits and anonymized activity that GitHub makes visible. |

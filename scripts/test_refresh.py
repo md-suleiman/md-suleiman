@@ -9,9 +9,10 @@ from email.message import Message
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
+from xml.etree import ElementTree as ET
 
 from arcade import PITCH, chase, month_labels
-from cards import streaks
+from cards import stats_pair, streaks
 from github_data import (
     PublicCalendar,
     public_window,
@@ -28,6 +29,10 @@ class CalendarLabels(unittest.TestCase):
         start = date(2025, 12, 14)
         labels = month_labels(start, date(2026, 12, 15), start)
         self.assertEqual([m for _, m in labels], "Dec Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split())
+        dec, jan, feb = (x for x, _ in labels[:3])
+        self.assertGreater(jan - dec, 2 * PITCH)
+        self.assertLess(jan, 24 + 3 * PITCH)
+        self.assertEqual(feb, 24 + 7 * PITCH + 9)
 
     def test_rolling_months(self):
         # Exercise every opening weekday, leap day and both sides of the mobile fold.
@@ -57,6 +62,17 @@ class RefreshTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data = json.loads((ROOT / SNAPSHOT).read_text())
+
+    def test_public_commit_period_is_accessible(self):
+        for compact in (True, False):
+            card = ET.fromstring(stats_pair(self.data, compact))
+            text = [el.text for el in card.findall(".//{*}text")]
+            row = text.index("Public commits")
+            self.assertEqual(text[row + 1], f"{self.data['commits']:,}")
+            self.assertNotIn("Total commits", text)
+            self.assertNotIn(" days", " ".join(text))
+            description = card.find("{*}desc").text
+            self.assertIn(f"from {self.data['from']} through {self.data['through']}", description)
 
     def test_streak_boundaries(self):
         self.assertEqual(streaks([4, 2, 0, 1]), (7, 1, 2))

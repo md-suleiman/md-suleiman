@@ -105,6 +105,10 @@ def month_labels(first, last, row_start):
     # Share the offset across the pair, using the left gutter for tight starts.
     if len(labels) > 1:
         (x, a), (y, b) = labels[:2]
+        # With a two-column December, keep Jan over its first week while
+        # giving the short opening month a little more breathing room.
+        if first.month == 12 and len(labels) > 2 and y - x == 2 * PITCH:
+            y += 3
         shift = max(0, 26 - (y - x)) / 2
         labels[:2] = [(x - shift, a), (y + shift, b)]
     return labels

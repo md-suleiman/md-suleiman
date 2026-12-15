@@ -27,7 +27,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.netlify.app/stats/overview-compact.svg">
-    <img src="https://midnight-md-suleiman.netlify.app/stats/overview.svg" width="100%" alt="Public stars, indexed public commits over the displayed date range, authored pull requests and issues, repository count, and languages by source bytes.">
+    <img src="https://midnight-md-suleiman.netlify.app/stats/overview.svg" width="100%" alt="Public stars, authored pull requests and issues, repository count, and languages by source bytes. Public commits include GitHub-indexed commits by author date from the first through the last date on the contribution card below.">
   </picture>
 </p>
 

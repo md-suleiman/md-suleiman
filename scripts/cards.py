@@ -53,7 +53,7 @@ def activity(data):
     ]
     rows = [
         ("Stars earned", "stars"),
-        ("Total commits", "commits"),
+        ("Public commits", "commits"),
         ("Pull requests", "pull_requests"),
         ("Issues", "issues"),
         ("Public repositories", "repositories"),
@@ -61,8 +61,6 @@ def activity(data):
     for i, (label, key) in enumerate(rows):
         y = 78 + 38 * i
         body.append(txt(24, y, label, 15, color="#c7d5e3"))
-        if key == "commits":
-            body.append(txt(137, y, f"{len(data['daily_counts'])} days", 11, color=MUTED, font=MONO))
         body.append(
             txt(395, y, f"{data[key]:,}", 17, anchor="end", color=ICE, font=MONO, weight=600)
         )
@@ -111,7 +109,9 @@ def stats_pair(data, compact=False):
         w,
         h,
         "Public GitHub activity and byte-weighted languages",
-        activity(data) + f'<g transform="translate({x} {y})">' + distribution(data) + "</g>",
+        f"<desc>GitHub indexed {data['commits']:,} commits by Suleiman in public repositories. "
+        f"The count includes author dates from {data['from']} through {data['through']}, inclusive.</desc>\n"
+        + activity(data) + f'<g transform="translate({x} {y})">' + distribution(data) + "</g>",
     )
 
 

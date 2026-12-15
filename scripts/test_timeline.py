@@ -64,6 +64,10 @@ class TimelineTests(unittest.TestCase):
                 )
                 labels = [n.text for n in xml.iter("{http://www.w3.org/2000/svg}text")]
                 legend = xml.find(".//*[@id='legend']")
+                x, y = map(float, legend.get("transform").split(")")[0].split("(")[1].split())
+                self.assertGreater(x, points.w / 2)
+                self.assertGreater(y - 16, max(py for _, py in points.xy))
+                self.assertGreaterEqual(points.h - y, 20)
                 current = self.data["through"] == self.data["as_of_date"]
                 self.assertEqual(
                     [t.text for t in legend.findall(".//{*}text")],

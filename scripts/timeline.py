@@ -369,29 +369,34 @@ def beacon(s):
 
 def legend(s, current):
     # Sample the same logarithmic scale as the spiral. No sample is a date.
-    center = s.h - (19 if s.small else 24)
+    scale = 0.86 if s.small else 0.90
+    # Pin the right edge to the header inset, even when Today is unavailable.
+    right = s.w - (15 if s.small else 25)
+    origin = right - (154 if current else 53) * scale
+    center = s.h - (20 if s.small else 25)
+
     def label(x, text):
         return txt(x, 5, text, 15.5, color="#a5c3e3", weight=500, anchor="middle")
 
     marks = [
-        f'<g id="legend" transform="translate({s.w / 2} {center}) scale({0.9 if s.small else 1})">',
+        f'<g id="legend" transform="translate({origin:.2f} {center}) scale({scale})">',
         '<defs><path id="spark" d="M0-1Q.18-.18 1 0Q.18.18 0 1Q-.18.18-1 0Q-.18-.18 0-1Z"/></defs>',
-        f'<g transform="translate({0 if current else 54} 0)">',
-        label(-153, "Less"),
+        "<g>",
+        label(-135, "Less"),
     ]
-    for x, n, color in [(-109, 1, "#5899d5"), (-77, 3, "#78bbff"),
-                        (-43, 7, "#a1d7ff"), (-5, 15, "#e5f6ff")]:
+    for x, n, color in [(-96, 1, "#5899d5"), (-68, 3, "#78bbff"),
+                        (-38, 7, "#a1d7ff"), (-5, 15, "#e5f6ff")]:
         if n == 15:
             marks.append(f'<rect x="{x - 17}" y="-17" width="34" height="34" fill="url(#glow)" opacity=".63"/>')
         marks.append(star(x, 0, 6.6 * stellar_size(n), "spark",
                           f' fill="{color}" opacity="{stellar_light(n):.3f}"'))
-    marks.extend([label(39, "More"), "</g>"])
+    marks.extend([label(34, "More"), "</g>"])
     if current:
         marks.extend([
-            '<path d="M78-10V10" stroke="#364f6c" stroke-width="1.2"/>',
-            star(108, 0, 7, "spark", ' fill="#d9eeff"'),
-            pulse_ring(108, 0, 1.28),
-            label(149, "Today"),
+            '<path d="M68-10V10" stroke="#364f6c" stroke-width="1.2"/>',
+            star(94, 0, 7, "spark", ' fill="#d9eeff"'),
+            pulse_ring(94, 0, 1.28),
+            label(132, "Today"),
         ])
     return "".join(marks) + "</g>"
 
