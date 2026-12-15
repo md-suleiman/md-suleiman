@@ -26,15 +26,15 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.vercel.app/stats/overview-compact.svg">
-    <img src="https://midnight-md-suleiman.vercel.app/stats/overview.svg" width="100%" alt="Public stars, indexed public commits over the displayed date range, authored pull requests and issues, repository count, and languages by source bytes.">
+    <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.netlify.app/stats/overview-compact.svg">
+    <img src="https://midnight-md-suleiman.netlify.app/stats/overview.svg" width="100%" alt="Public stars, indexed public commits over the displayed date range, authored pull requests and issues, repository count, and languages by source bytes.">
   </picture>
 </p>
 
 <p align="center">
   <picture>
-    <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.vercel.app/stats/streak-compact.svg">
-    <img src="https://midnight-md-suleiman.vercel.app/stats/streak.svg" width="100%" alt="Contributions and consecutive-day streaks over the public GitHub calendar's date range.">
+    <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.netlify.app/stats/streak-compact.svg">
+    <img src="https://midnight-md-suleiman.netlify.app/stats/streak.svg" width="100%" alt="Contributions and consecutive-day streaks over the public GitHub calendar's date range.">
   </picture>
 </p>
 
@@ -42,10 +42,10 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.vercel.app/galaxy/timeline-dark-compact.svg">
-    <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.vercel.app/galaxy/timeline-light-compact.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.vercel.app/galaxy/timeline-dark.svg">
-    <img src="https://midnight-md-suleiman.vercel.app/galaxy/timeline-light.svg" width="100%" alt="Daily GitHub contributions. Follow the months clockwise from the centre. Each star on the spiral represents one active day. Larger stars mean more contributions.">
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.netlify.app/galaxy/timeline-dark-compact.svg">
+    <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.netlify.app/galaxy/timeline-light-compact.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.netlify.app/galaxy/timeline-dark.svg">
+    <img src="https://midnight-md-suleiman.netlify.app/galaxy/timeline-light.svg" width="100%" alt="Daily GitHub contributions. Follow the months clockwise from the centre. Each star on the spiral represents one active day. Larger stars mean more contributions.">
   </picture>
 </p>
 
@@ -59,10 +59,10 @@
   <p align="center"><strong><samp>Contribution arcade</samp></strong></p>
   <p align="center">
     <picture>
-      <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.vercel.app/pacman/calendar-dark-compact.svg">
-      <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.vercel.app/pacman/calendar-light-compact.svg">
-      <source media="(prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.vercel.app/pacman/calendar-dark.svg">
-      <img src="https://midnight-md-suleiman.vercel.app/pacman/calendar-light.svg" width="100%" alt="Pac-Man and two ghosts follow the active days on Suleiman’s blue GitHub contribution calendar.">
+      <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.netlify.app/pacman/calendar-dark-compact.svg">
+      <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.netlify.app/pacman/calendar-light-compact.svg">
+      <source media="(prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.netlify.app/pacman/calendar-dark.svg">
+      <img src="https://midnight-md-suleiman.netlify.app/pacman/calendar-light.svg" width="100%" alt="Pac-Man and two ghosts follow the active days on Suleiman’s blue GitHub contribution calendar.">
     </picture>
   </p>
 </details>

@@ -5,9 +5,8 @@ import re
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 
-from preview import preview
+from preview import SERVICE, preview
 from refresh import render
-from snapshot import SERVICE
 from svg import ROOT
 from timeline import VARIANTS, timeline
 

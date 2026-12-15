@@ -3,3 +3,6 @@ __pycache__/
 .vercel/
 .env*
 /preview/
+.netlify/
+node_modules/
+/artifacts/

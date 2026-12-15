@@ -1,0 +1,11 @@
+{
+  "name": "midnight-profile",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.12.0"},
+  "scripts": {"test": "node --test netlify/test/*.test.mjs"},
+  "dependencies": {
+    "@netlify/blobs": "11.1.13",
+    "pyodide": "314.0.8"
+  }
+}

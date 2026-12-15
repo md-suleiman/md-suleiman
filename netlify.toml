@@ -1,0 +1,20 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  publish = "netlify/static"
+  command = "python3 -B netlify/seed.py"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[functions.refresh]
+  external_node_modules = ["pyodide"]
+included_files = [
+  "scripts/{arcade,cards,galaxy,github_data,refresh,svg,timeline}.py",
+  "artwork/galaxy/disk*.webp", "netlify/lib/render.py",
+  "node_modules/pyodide/{pyodide.asm.mjs,pyodide.asm.wasm,python_stdlib.zip,pyodide-lock.json}"
+]
+
+[functions.profile]
+  included_files = ["artifacts/seed.gz"]

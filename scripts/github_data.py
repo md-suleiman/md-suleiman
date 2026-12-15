@@ -107,6 +107,11 @@ class PublicCalendar(HTMLParser):
 def public_window(as_of):
     """Use the very same anonymous default range and tooltips as GitHub's profile."""
     page = request(f"https://github.com/users/{USER}/contributions").decode()
+    return parse_public_window(page, as_of)
+
+
+def parse_public_window(page, as_of):
+    """Validate and decode the same public page in either hosting environment."""
     parser = PublicCalendar()
     parser.feed(page)
     counts = parser.counts()

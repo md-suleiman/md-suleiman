@@ -1,8 +1,9 @@
 """Build a self-contained preview shell around the exact README body."""
 
-from snapshot import SERVICE
 from svg import ROOT, write_asset
 from timeline import VARIANTS, timeline
+
+SERVICE = "https://midnight-md-suleiman.netlify.app"
 
 SHELL = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
