@@ -41,9 +41,9 @@ For emergency restoration, copy only section 03 of `README.md` from commit `60a4
 
 ## Hidden contribution arcade
 
-Open [the arcade](https://midnight-md-suleiman.vercel.app/arcade/) from the expanded hidden.exe section. One request for `/profile.json` initializes the board. Each active date holds one pellet worth its actual contribution count. Clear every pellet to earn the calendar total. The gold pilot and two ghosts can travel through empty days. Narrow screens fold the calendar into two strips. Steer with arrows, WASD, swipes or the direction pad. Space pauses and R restarts.
+Expand `hidden.exe` on GitHub to see the original animated contribution calendar. The four `/pacman/calendar-*.svg` variants are rendered from the same public data as the statistics and Galactic Timeline. The compact board folds the year into two strips.
 
-Gameplay runs locally, including restarts. Sound starts muted. Only the best score is saved in browser storage. To hide the game, remove the link and its line break inside `README.md` and adjust the link assertions in `scripts/check.py`. To retire it completely, also remove `public/arcade/` and `scripts/test_arcade.mjs` and redeploy the same project. No collector, timeline or schedule changes are needed.
+The standalone playable version is preserved in `public/arcade/` with its tests in `scripts/test_arcade.mjs`. Its previous launch link is in the disclosure in commit `71f489d`. Restoring the game requires serving those files alongside `/profile.json`, then updating the disclosure and its checks.
 
 ## Resource estimate
 

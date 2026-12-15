@@ -54,8 +54,16 @@
   <p align="center">
     <img src="assets/easter-egg/invader.svg" width="55" alt="A small blue pixel-art space invader"><br>
     <strong><samp>ACCESS GRANTED.</samp></strong><br>
-    <samp>Achievement unlocked: curiosity.</samp><br>
-    <a href="https://midnight-md-suleiman.vercel.app/arcade/"><samp>▶ Play contribution arcade</samp></a>
+    <samp>Achievement unlocked: curiosity.</samp>
+  </p>
+  <p align="center"><strong><samp>Contribution arcade</samp></strong></p>
+  <p align="center">
+    <picture>
+      <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.vercel.app/pacman/calendar-dark-compact.svg">
+      <source media="(max-width: 600px)" srcset="https://midnight-md-suleiman.vercel.app/pacman/calendar-light-compact.svg">
+      <source media="(prefers-color-scheme: dark)" srcset="https://midnight-md-suleiman.vercel.app/pacman/calendar-dark.svg">
+      <img src="https://midnight-md-suleiman.vercel.app/pacman/calendar-light.svg" width="100%" alt="Pac-Man and two ghosts follow the active days on Suleiman’s blue GitHub contribution calendar.">
+    </picture>
   </p>
 </details>
 
