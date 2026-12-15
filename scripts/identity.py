@@ -11,25 +11,13 @@ STACK = [
     ("java", "Java"),
     ("python", "Python"),
     ("javascript", "JavaScript"),
+    ("sql", "SQL"),
     ("html5", "HTML5"),
     ("css3", "CSS3"),
     ("react", "React"),
-    ("vitejs", "Vite"),
-    ("leaflet", "Leaflet"),
-    ("nodejs", "Node.js"),
-    ("express", "Express"),
-    ("flask", "Flask"),
-    ("fastapi", "FastAPI"),
-    ("sql", "SQL"),
-    ("sqlite", "SQLite"),
-    ("postgresql", "PostgreSQL"),
     ("firebase", "Firebase"),
     ("git", "Git"),
-    ("github", "GitHub"),
-    ("npm", "npm"),
     ("vercel", "Vercel"),
-    ("render", "Render"),
-    ("netlify", "Netlify"),
 ]
 
 
@@ -175,7 +163,7 @@ def footer(light):
 
 
 if __name__ == "__main__":
-    for cols, name in [(8, "dock"), (4, "dock-compact")]:
+    for cols, name in [(6, "dock"), (4, "dock-compact")]:
         write_asset(f"assets/technologies/{name}.svg", dock(cols))
     for key, values in SOCIALS.items():
         write_asset(f"assets/socials/{key}.svg", social(*values))

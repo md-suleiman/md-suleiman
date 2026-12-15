@@ -18,7 +18,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="assets/technologies/dock-compact.svg">
-    <img src="assets/technologies/dock.svg" width="704" alt="C, C++, Java, Python, JavaScript, HTML5, CSS3, React, Vite, Leaflet, Node.js, Express, Flask, FastAPI, SQL, SQLite, PostgreSQL, Firebase, Git, GitHub, npm, Vercel, Render, and Netlify.">
+    <img src="assets/technologies/dock.svg" width="525" alt="C, C++, Java, Python, JavaScript, SQL, HTML5, CSS3, React, Firebase, Git, and Vercel.">
   </picture>
 </p>
 
