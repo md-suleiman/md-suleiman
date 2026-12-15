@@ -63,8 +63,21 @@ class TimelineTests(unittest.TestCase):
                     365,
                 )
                 labels = [n.text for n in xml.iter("{http://www.w3.org/2000/svg}text")]
-                self.assertIn("active day", labels[-1])
-                self.assertIn("Larger stars = more contributions", labels[-1])
+                legend = xml.find(".//*[@id='legend']")
+                current = self.data["through"] == self.data["as_of_date"]
+                self.assertEqual(
+                    [t.text for t in legend.findall(".//{*}text")],
+                    ["Less", "More"] + (["Today"] if current else []),
+                )
+                samples = legend.findall("./{*}g/{*}use[@href='#spark']")
+                self.assertEqual(len(samples), 4)
+                self.assertIsNotNone(legend.find(".//{*}path[@id='spark']"))
+                self.assertEqual(len(legend.findall(".//*[@class='pulse']")), int(current))
+                sizes = [float(n.get("transform").split("scale(")[1][:-1]) for n in samples]
+                opacity = [float(n.get("opacity")) for n in samples]
+                self.assertEqual(sizes, [round(6.6 * stellar_size(n), 3) for n in (1, 3, 7, 15)])
+                self.assertEqual(opacity, sorted(set(opacity)))
+                self.assertNotIn(b"Larger stars =", image)
                 self.assertNotIn("Start", labels)
                 self.assertEqual(
                     "Today" in labels, self.data["through"] == self.data["as_of_date"]

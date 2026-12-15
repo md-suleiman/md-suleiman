@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from arcade import chase
+from arcade import PITCH, chase, month_labels
 from cards import streaks
 from github_data import (
     PublicCalendar,
@@ -21,6 +21,36 @@ from github_data import (
     search_count,
 )
 from refresh import ROOT, SNAPSHOT, install, render
+
+
+class CalendarLabels(unittest.TestCase):
+    def test_short_opening_month(self):
+        start = date(2025, 12, 14)
+        labels = month_labels(start, date(2026, 12, 15), start)
+        self.assertEqual([m for _, m in labels], "Dec Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split())
+
+    def test_rolling_months(self):
+        # Exercise every opening weekday, leap day and both sides of the mobile fold.
+        day = timedelta(days=1)
+        for offset in range(366):
+            first = date(2024, 1, 1) + day * offset
+            sunday = first - day * ((first.weekday() + 1) % 7)
+            for count in range(365, 373):
+                last = first + day * (count - 1)
+                weeks = (last - sunday).days // 7 + 1
+                mid = (weeks + 1) // 2
+                for a, b in [(0, weeks), (0, mid), (mid, weeks)]:
+                    origin = sunday + a * 7 * day
+                    lo, hi = max(origin, first), min(sunday + (7 * b - 1) * day, last)
+                    labels = month_labels(lo, hi, origin)
+                    span = (hi.year - lo.year) * 12 + hi.month - lo.month + 1
+                    expected = [date(2000, (lo.month - 1 + i) % 12 + 1, 1).strftime("%b")
+                                for i in range(span)]
+                    self.assertEqual([m for _, m in labels], expected, (lo, hi))
+                    centers = [x for x, _ in labels]
+                    self.assertGreaterEqual(centers[0], 10)
+                    self.assertLessEqual(centers[-1] + 10, (b - a) * PITCH + 48)
+                    self.assertTrue(all(y - x >= 26 for x, y in zip(centers, centers[1:])))
 
 
 class RefreshTests(unittest.TestCase):

@@ -232,6 +232,10 @@ def stellar_size(n):
     return 0.57 + 0.252 * math.log2(1 + n)
 
 
+def stellar_light(n):
+    return 0.57 + 0.43 * (1 - 1 / (1 + n * 0.35))
+
+
 def stars(s, entries):
     # One path holds the dim days. Only four groups of halos animate.
     # Star cores are stable even when the halo is at minimum brightness.
@@ -241,7 +245,7 @@ def stars(s, entries):
             quiet.append(f"M{x:.1f} {y:.1f}h.01")
             continue
         scale = s.scale * stellar_size(n)
-        light = 0.57 + 0.43 * (1 - 1 / (1 + n * 0.35))
+        light = stellar_light(n)
         glow[i % 4].append(star(x, y, scale, "flare", f' opacity="{light:.3f}"'))
         active.append(
             star(
@@ -338,13 +342,18 @@ def caption(s, m, x, y, busy):
     )
 
 
-def beacon(s):
-    x, y = s.xy[-1]
-    scale = 0.79 if s.small else 1
+def pulse_ring(x, y, scale):
     return (
         f'<g transform="translate({x:.2f} {y:.2f}) scale({scale})">'
         '<circle r="8" class="pulse" fill="none" stroke="#8ceaff" stroke-width="1.45"/>'
         "</g>"
+    )
+
+
+def beacon(s):
+    x, y = s.xy[-1]
+    return (
+        pulse_ring(x, y, 0.79 if s.small else 1)
         + txt(
             round(x, 1),
             round(y + (22 if s.small else 28), 1),
@@ -358,11 +367,39 @@ def beacon(s):
     )
 
 
-def framing(s, entries):
+def legend(s, current):
+    # Sample the same logarithmic scale as the spiral. No sample is a date.
+    center = s.h - (19 if s.small else 24)
+    def label(x, text):
+        return txt(x, 5, text, 15.5, color="#a5c3e3", weight=500, anchor="middle")
+
+    marks = [
+        f'<g id="legend" transform="translate({s.w / 2} {center}) scale({0.9 if s.small else 1})">',
+        '<defs><path id="spark" d="M0-1Q.18-.18 1 0Q.18.18 0 1Q-.18.18-1 0Q-.18-.18 0-1Z"/></defs>',
+        f'<g transform="translate({0 if current else 54} 0)">',
+        label(-153, "Less"),
+    ]
+    for x, n, color in [(-109, 1, "#5899d5"), (-77, 3, "#78bbff"),
+                        (-43, 7, "#a1d7ff"), (-5, 15, "#e5f6ff")]:
+        if n == 15:
+            marks.append(f'<rect x="{x - 17}" y="-17" width="34" height="34" fill="url(#glow)" opacity=".63"/>')
+        marks.append(star(x, 0, 6.6 * stellar_size(n), "spark",
+                          f' fill="{color}" opacity="{stellar_light(n):.3f}"'))
+    marks.extend([label(39, "More"), "</g>"])
+    if current:
+        marks.extend([
+            '<path d="M78-10V10" stroke="#364f6c" stroke-width="1.2"/>',
+            star(108, 0, 7, "spark", ' fill="#d9eeff"'),
+            pulse_ring(108, 0, 1.28),
+            label(149, "Today"),
+        ])
+    return "".join(marks) + "</g>"
+
+
+def framing(s, entries, current):
     x, y = (15, 25) if s.small else (25, 32)
     left, right = entries[0][0], entries[-1][0]
     period = f"{left.day} {left:%b %Y} – {right.day} {right:%b %Y}"
-    fx, fy = (21, s.h - 19) if s.small else (33, s.h - 24)
     return (
         txt(
             x,
@@ -381,18 +418,7 @@ def framing(s, entries):
             color="#c3d6ea",
             anchor="end",
         )
-        + star(fx, fy, s.scale * 1.25, "flare")
-        + star(fx, fy, s.scale * 1.25)
-        + txt(
-            fx + (12 if s.small else 16),
-            fy + 4.5,
-            "1 star = 1 active day · Larger stars = more contributions"
-            if s.small
-            else "One star = one active day · Larger stars = more contributions",
-            13.4 if s.small else 14.5,
-            color="#c0d8f1",
-            weight=500,
-        )
+        + legend(s, current)
     )
 
 
@@ -427,7 +453,7 @@ def timeline(snapshot, light, compact):
         stars(s, entries),
         labels(s, entries),
         beacon(s) if current else "",
-        framing(s, entries),
+        framing(s, entries, current),
         "</g>",
         f'<rect x=".5" y=".5" width="{s.w - 1}" height="{s.h - 1}" rx="{r}" fill="none" stroke="{edge}"/>',
     ]

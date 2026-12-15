@@ -92,6 +92,24 @@ def ghost(color):
     )
 
 
+def month_labels(first, last, row_start):
+    """Label each month visible on this strip, including short edge weeks."""
+    labels = []
+    d = first
+    while d <= last:
+        col = (d - row_start).days // 7
+        labels.append((24 + col * PITCH + 9, d.strftime("%b")))
+        d = (d.replace(day=28) + 4 * DAY).replace(day=1)
+
+    # Only the opening partial month can be less than four columns long.
+    # Share the offset across the pair, using the left gutter for tight starts.
+    if len(labels) > 1:
+        (x, a), (y, b) = labels[:2]
+        shift = max(0, 26 - (y - x)) / 2
+        labels[:2] = [(x - shift, a), (y + shift, b)]
+    return labels
+
+
 def arcade(data, light=False, compact=False):
     surface, border, ink, sub, colors = LIGHT if light else DARK
     start = date.fromisoformat(data["from"])
@@ -158,26 +176,11 @@ def arcade(data, light=False, compact=False):
     ]
     for row, (a, b) in enumerate(pieces):
         top = 82 + row * 136
-        last = -10
-        for col in range(a, b):
-            d = week0 + DAY * (7 * col)
-            week_end = d + DAY * 6
-            if (
-                (col == a or d.month != week_end.month or d.day == 1)
-                and col - last >= 3
-                and b - col >= 2
-            ):
-                body.append(
-                    txt(
-                        24 + (col - a) * pitch,
-                        top - 4,
-                        week_end.strftime("%b"),
-                        10,
-                        color=sub,
-                        font=MONO,
-                    )
-                )
-                last = col
+        row_start = week0 + DAY * (7 * a)
+        first = max(start, row_start)
+        last = min(date.fromisoformat(data["through"]), week0 + DAY * (7 * b - 1))
+        for x, month in month_labels(first, last, row_start):
+            body.append(txt(x, top - 4, month, 10, color=sub, font=MONO, anchor="middle"))
         body.append(
             f'<svg x="24" y="{top + 4}" width="{(b - a) * pitch}" height="{7 * pitch}" viewBox="{a * pitch} 0 {(b - a) * pitch} {7 * pitch}" overflow="hidden">'
             '<use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#board"/></svg>'
