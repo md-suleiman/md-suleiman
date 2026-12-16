@@ -103,6 +103,7 @@ def distribution(data):
 
 
 def stats_pair(data, compact=False):
+    window = data.get("commit_window", data)
     w, h = (420, 544) if compact else (852, 266)
     x, y = (0, 278) if compact else (432, 0)
     return svg(
@@ -110,7 +111,7 @@ def stats_pair(data, compact=False):
         h,
         "Public GitHub activity and byte-weighted languages",
         f"<desc>GitHub indexed {data['commits']:,} commits by Suleiman in public repositories. "
-        f"The count includes author dates from {data['from']} through {data['through']}, inclusive.</desc>\n"
+        f"The count includes author dates from {window['from']} through {window['through']}, inclusive.</desc>\n"
         + activity(data) + f'<g transform="translate({x} {y})">' + distribution(data) + "</g>",
     )
 
