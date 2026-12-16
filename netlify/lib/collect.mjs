@@ -1,45 +1,83 @@
 // Only public results. The credential, if configured, goes only to api.github.com.
+import { setTimeout as sleep } from 'node:timers/promises'
+
 const user = 'md-suleiman'
 const api = 'https://api.github.com'
 const calendarURL = 'https://github.com/users/' + user + '/contributions'
 const integer = x => Number.isSafeInteger(x) && x >= 0
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-export async function request(url, signal, token, fetcher=fetch) {
-  const headers = { 'User-Agent': 'md-suleiman-midnight', 'Accept-Language':'en-US', 'Cache-Control':'no-cache' }
-  if (new URL(url).origin === api) {
+function retryAfter(value) {
+  if (value === null) return null
+  if (/^\d+$/.test(value)) return Number(value)*1000
+  const when = Date.parse(value)
+  return Number.isFinite(when) ? Math.max(0,when-Date.now()) : Infinity
+}
+
+// One retry per request, shared across HTTP, transport and incomplete results.
+// A job-wide budget caps retries even if several independent metrics fail.
+export async function request(url, signal, token, fetcher=fetch, options={}) {
+  const {read, budget={retries:1}} = options
+  const headers = { 'User-Agent':'md-suleiman-midnight', 'Accept-Language':'en-US', 'Cache-Control':'no-cache' }
+  const rest = new URL(url).origin === api
+  if (rest) {
     if (token) headers.Authorization = 'Bearer ' + token
     headers.Accept = 'application/vnd.github+json'
     headers['X-GitHub-Api-Version'] = '2022-11-28'
   }
-  for (let attempt = 0; ; attempt++) {
+  for (let attempt=0;;attempt++) {
     signal.throwIfAborted()
-    let r
+    if (rest && budget.limited) throw Error('GitHub HTTP rate limit')
+    const remaining = (budget.deadline ?? Infinity)-Date.now()
+    if (remaining < 100) throw Error('Refresh deadline for collection')
+    let failure, delay = 400 + Math.floor(Math.random()*201)
     try {
-      r = await fetcher(url, {headers, signal:AbortSignal.any([signal, AbortSignal.timeout(6500)]), redirect:'error'})
-    } catch (err) {
-      if (attempt || signal.aborted) throw err
-      await pause(450)
-      continue
+      const timeout = AbortSignal.timeout(Math.min(6500,remaining))
+      const response = await fetcher(url,{headers,signal:AbortSignal.any([signal,timeout]),redirect:'error'})
+      if (response.ok) return read ? await read(response) : response
+      const retry = retryAfter(response.headers.get('retry-after'))
+      const exhausted = response.headers.get('x-ratelimit-remaining') === '0'
+      const limited = exhausted || [403,429].includes(response.status)
+      failure = Error('GitHub HTTP ' + response.status + (exhausted ? ' rate limit' : ''))
+      if (rest && (limited || retry > 1600)) budget.limited = true
+      if (limited || retry > 1600 || ![408,500,502,503,504].includes(response.status)) throw failure
+      delay = Math.max(delay,retry ?? 0)
+    } catch (error) {
+      if (failure || signal.aborted) throw error
+      failure = error
     }
-    if (r.ok) return r
-    const retry = r.headers.get('retry-after')
-    const exhausted = r.headers.get('x-ratelimit-remaining') === '0'
-    const delay = retry ? Number(retry)*1000 : 600
-    if (exhausted || (!retry && [403,429].includes(r.status)) || attempt ||
-        !Number.isFinite(delay) || delay > 1600 || ![403,408,429,500,502,503,504].includes(r.status))
-      throw Error('GitHub HTTP ' + r.status + (exhausted ? ' rate limit' : ''))
-    await pause(Math.max(450, delay))
+    if (attempt || budget.retries < 1 || Date.now()+delay+500 > budget.deadline) throw failure
+    budget.retries--
+    await sleep(delay,undefined,{signal})
   }
 }
 
-export async function collect({engine, previous={}, token, now, signal, fetcher}) {
-  const get = async path => (await request(api + path,signal,token,fetcher)).json()
-  const search = async (type, query) => {
-    const params = new URLSearchParams({q:'author:'+user+' is:public '+query, per_page:'1'})
-    const result = await get('/search/'+type+'?'+params)
-    if (result.incomplete_results !== false || !integer(result.total_count)) throw Error('Incomplete GitHub search')
-    return result.total_count
+export async function collect({engine, previous={}, token, now, signal, fetcher, fallback, deadline=now+18000}) {
+  const budget = {retries:2,deadline}
+  const read = (url,parse) => request(url,signal,token,fetcher,{read:parse,budget})
+  const get = path => read(api+path,r=>r.json())
+  const retained = []
+  // Fetch the integrity-checked previous bundle at most once, only on failure.
+  let prior
+  const metric = async (name,load,reuse) => {
+    try { return await load() }
+    catch (err) {
+      if (!fallback) throw err
+      const last = await (prior ??= fallback())
+      if (!last) throw err
+      retained.push(name)
+      const reason = /^(GitHub HTTP |Incomplete GitHub search$|Refresh deadline)/.test(err.message)
+        ? err.message : err.name
+      console.warn('MIDNIGHT retained',name,reason)
+      return reuse(last)
+    }
+  }
+  const search = (type,query) => {
+    const params = new URLSearchParams({q:'author:'+user+' is:public '+query,per_page:'1'})
+    return read(api+'/search/'+type+'?'+params,async response=>{
+      const result = await response.json()
+      if (result?.incomplete_results !== false || !integer(result.total_count)) throw Error('Incomplete GitHub search')
+      return result.total_count
+    })
   }
   const inventory = async () => {
     const repos = []
@@ -57,14 +95,9 @@ export async function collect({engine, previous={}, token, now, signal, fetcher}
     if (!repos.length || new Set(repos.map(r=>r.id)).size !== repos.length) throw Error('Repository inventory changed')
     return repos
   }
-  const [window, repos] = await Promise.all([
-    request(calendarURL,signal,null,fetcher).then(r=>r.text()).then(async page=>(await engine).calendar(page, new Date(now).toISOString())),
-    inventory()
-  ])
-  const languages = {}, next = {}
-  const sources = repos.filter(r=>!r.fork && r.name.toLowerCase()!==user)
-  // Recheck unchanged repositories periodically in case Linguist indexed a push late.
-  const fetchLanguages = async () => {
+  const fetchLanguages = async repos => {
+    const languages = new Map(), next = {}
+    const sources = repos.filter(r=>!r.fork && r.name.toLowerCase()!==user)
     for (const r of sources) {
       const signature = [r.pushed_at,r.size,r.default_branch,r.language].join('|')
       const entry = previous[r.id]
@@ -73,21 +106,52 @@ export async function collect({engine, previous={}, token, now, signal, fetcher}
       if (!bytes || typeof bytes !== 'object' || Array.isArray(bytes)) throw Error('Missing languages')
       for (const [name,value] of Object.entries(bytes)) {
         if (!integer(value)) throw Error('Invalid language breakdown')
-        languages[name] = (languages[name] || 0) + value
+        languages.set(name,(languages.get(name)||0)+value)
       }
       next[r.id] = cached ? entry : {signature,checked:now,bytes}
     }
+    return {bytes:Object.fromEntries([...languages].sort(([a],[b])=>a<b?-1:a>b?1:0)),cache:next}
   }
-  const searches = async () => [
-    await search('commits','author-date:'+window.from+'..'+window.through),
-    await search('issues','is:pr'), await search('issues','is:issue')
+  const calendar = () => metric('calendar',async()=>{
+    const page = await read(calendarURL,r=>r.text())
+    const instant = new Date(now).toISOString()
+    const window = (await engine).calendar(page,instant)
+    return {...window,as_of_date:instant.slice(0,10)}
+  },last=>last)
+  const repoStats = async () => {
+    const repos = await metric('inventory',inventory,()=>null)
+    if (!repos) {
+      const last = await prior
+      retained.push('languages')
+      return {stars:last.stars,repositories:last.repositories,bytes:last.language_bytes,cache:previous}
+    }
+    const language = await metric('languages',()=>fetchLanguages(repos),
+      last=>({bytes:last.language_bytes,cache:previous}))
+    return {stars:repos.reduce((sum,r)=>sum+r.stargazers_count,0),repositories:repos.length,...language}
+  }
+  // All-time counts can run while the calendar and interpreter are loading.
+  const totals = async () => [
+    await metric('pull_requests',()=>search('issues','is:pr'),last=>last.pull_requests),
+    await metric('issues',()=>search('issues','is:issue'),last=>last.issues)
   ]
-  const [[commits,pull_requests,issues]] = await Promise.all([searches(),fetchLanguages()])
-  const snapshot = {
-    user, from:window.from, through:window.through, as_of_date:new Date(now).toISOString().slice(0,10),
-    stars:repos.reduce((sum,r)=>sum+r.stargazers_count,0), repositories:repos.length,
-    commits, pull_requests, issues, language_bytes:Object.fromEntries(Object.entries(languages).sort(([a],[b])=>a<b?-1:a>b?1:0)),
-    daily_counts:window.daily_counts
+  const dated = async () => {
+    const window = await calendar()
+    const commits = await metric('commits',()=>search('commits','author-date:'+window.from+'..'+window.through),
+      last=>last.commits)
+    return {window,commits}
   }
-  return {snapshot, languages:next}
+  const [{window,commits},repos,[pull_requests,issues]] = await Promise.all([dated(),repoStats(),totals()])
+  if (retained.length === 6) throw Error('Incomplete collection, all sources unavailable')
+  const snapshot = {
+    user, from:window.from, through:window.through, as_of_date:window.as_of_date,
+    stars:repos.stars, repositories:repos.repositories, commits, pull_requests, issues,
+    language_bytes:repos.bytes,daily_counts:window.daily_counts
+  }
+  // The public commit count can briefly refer to the preceding UTC window.
+  if (retained.includes('commits')) {
+    const last = await prior
+    const range = last.commit_window ?? {from:last.from,through:last.through}
+    if (range.from!==window.from || range.through!==window.through) snapshot.commit_window = range
+  }
+  return {snapshot,languages:repos.cache,retained:retained.sort()}
 }
