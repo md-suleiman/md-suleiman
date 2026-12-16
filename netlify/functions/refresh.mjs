@@ -15,11 +15,11 @@ export default async function handler(req, context) {
   const controller = new AbortController()
   const timer = setTimeout(()=>controller.abort(),23500)
   try {
-    const result = await refresh(storage(context),async (previous,now)=>{
+    const result = await refresh(storage(context),async (previous,now,fallback)=>{
       const engine = renderer()
-      const {snapshot,languages} = await collect({engine,previous,now,signal:controller.signal,
+      const collection = await collect({engine,previous,now,fallback,signal:controller.signal,
         token:Netlify.env.get('MIDNIGHT_GITHUB_TOKEN')})
-      return {snapshot,languages,render:(await engine).render}
+      return {...collection,render:(await engine).render}
     },{next,request:context.requestId})
     console.log('MIDNIGHT refresh',JSON.stringify(result))
   } catch (err) {
